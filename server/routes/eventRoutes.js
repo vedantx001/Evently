@@ -1,4 +1,5 @@
 import express from 'express';
+import { addSeats, bookEvent } from '../controllers/bookingController.js';
 import {
   createEvent,
   deleteEvent,
@@ -15,5 +16,7 @@ router.get('/', protect, getEvents);
 router.get('/search', protect, searchEvents);
 router.put('/:id', protect, adminOnly, updateEvent);
 router.delete('/:id', protect, adminOnly, deleteEvent);
+router.post('/:id/book', protect, bookEvent);
+router.post('/:id/add-seats', protect, adminOnly, addSeats);
 
 export default router;
