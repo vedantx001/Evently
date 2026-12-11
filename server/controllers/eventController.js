@@ -42,13 +42,12 @@ const parseDateValue = (value, fieldName) => {
     return { error: `${fieldName} must be a valid date` };
   }
 
-  if (trimmed && DATE_ONLY_REGEX.test(trimmed)) {
-    if (!parsedDate.toISOString().startsWith(trimmed)) {
-      return { error: `${fieldName} must be a valid calendar date` };
-    }
+  const isDateOnly = Boolean(trimmed && DATE_ONLY_REGEX.test(trimmed));
+  if (isDateOnly && !parsedDate.toISOString().startsWith(trimmed)) {
+    return { error: `${fieldName} must be a valid calendar date` };
   }
 
-  return { date: parsedDate, isDateOnly: Boolean(trimmed && DATE_ONLY_REGEX.test(trimmed)) };
+  return { date: parsedDate, isDateOnly };
 };
 
 /**
@@ -82,56 +81,101 @@ const parsePriceQueryParam = (rawValue, fieldName) => {
   return { value: parsed };
 };
 
+/**
+ * Builds an escaped case-insensitive MongoDB $regex filter for optional text search params.
+ */
+const parseRegexSearchParam = (rawValue, paramName) => {
+  if (rawValue === undefined) {
+    return { regexFilter: null };
+  }
+
+  if (typeof rawValue !== 'string') {
+    return { error: `Invalid ${paramName} query parameter` };
+  }
+
+  const trimmed = rawValue.trim();
+  if (!trimmed) {
+    return { regexFilter: null };
+  }
+
+  return { regexFilter: { $regex: escapeRegex(trimmed), $options: 'i' } };
+};
+
+/**
+ * Validates and normalizes shared event fields (eventCode, name, venue, category,
+ * dateTime, ticketPrice). When requireAll is true, all 6 fields must be present;
+ * when false, only supplied fields are validated for partial updates.
+ */
+const validateAndNormalizeEventInput = (body, { requireAll }) => {
+  const data = {};
+
+  if (requireAll || body.eventCode !== undefined) {
+    const codeCheck = validateRequiredString(body.eventCode, 'Event code');
+    if (codeCheck.error) {
+      return { error: codeCheck.error };
+    }
+    // Normalize eventCode to match Event schema rules before duplicate checks.
+    data.eventCode = codeCheck.value.toUpperCase();
+  }
+
+  if (requireAll || body.name !== undefined) {
+    const nameCheck = validateRequiredString(body.name, 'Event name');
+    if (nameCheck.error) {
+      return { error: nameCheck.error };
+    }
+    data.name = nameCheck.value;
+  }
+
+  if (requireAll || body.venue !== undefined) {
+    const venueCheck = validateRequiredString(body.venue, 'Venue');
+    if (venueCheck.error) {
+      return { error: venueCheck.error };
+    }
+    data.venue = venueCheck.value;
+  }
+
+  if (requireAll || body.category !== undefined) {
+    const categoryCheck = validateRequiredString(body.category, 'Category');
+    if (categoryCheck.error) {
+      return { error: categoryCheck.error };
+    }
+    data.category = categoryCheck.value.toLowerCase();
+  }
+
+  if (requireAll || body.dateTime !== undefined) {
+    if (body.dateTime === undefined || body.dateTime === null) {
+      return { error: 'Event date and time is required' };
+    }
+    const dateCheck = parseDateValue(body.dateTime, 'Event dateTime');
+    if (dateCheck.error) {
+      return { error: dateCheck.error };
+    }
+    data.dateTime = dateCheck.date;
+  }
+
+  if (requireAll || body.ticketPrice !== undefined) {
+    if (body.ticketPrice === undefined || body.ticketPrice === null) {
+      return { error: 'Ticket price is required' };
+    }
+    const priceCheck = validateNonNegativeNumber(body.ticketPrice, 'Ticket price');
+    if (priceCheck.error) {
+      return { error: priceCheck.error };
+    }
+    data.ticketPrice = priceCheck.value;
+  }
+
+  return { data };
+};
+
 export const createEvent = async (req, res) => {
   try {
-    const {
-      eventCode,
-      name,
-      venue,
-      category,
-      dateTime,
-      ticketPrice,
-      seatsAvailable,
-    } = req.body ?? {};
-
-    const codeCheck = validateRequiredString(eventCode, 'Event code');
-    if (codeCheck.error) {
-      return res.status(400).json({ message: codeCheck.error });
+    const body = req.body ?? {};
+    const inputCheck = validateAndNormalizeEventInput(body, { requireAll: true });
+    if (inputCheck.error) {
+      return res.status(400).json({ message: inputCheck.error });
     }
 
-    const nameCheck = validateRequiredString(name, 'Event name');
-    if (nameCheck.error) {
-      return res.status(400).json({ message: nameCheck.error });
-    }
-
-    const venueCheck = validateRequiredString(venue, 'Venue');
-    if (venueCheck.error) {
-      return res.status(400).json({ message: venueCheck.error });
-    }
-
-    const categoryCheck = validateRequiredString(category, 'Category');
-    if (categoryCheck.error) {
-      return res.status(400).json({ message: categoryCheck.error });
-    }
-
-    if (dateTime === undefined || dateTime === null) {
-      return res.status(400).json({ message: 'Event date and time is required' });
-    }
-
-    const dateCheck = parseDateValue(dateTime, 'Event dateTime');
-    if (dateCheck.error) {
-      return res.status(400).json({ message: dateCheck.error });
-    }
-
-    if (ticketPrice === undefined || ticketPrice === null) {
-      return res.status(400).json({ message: 'Ticket price is required' });
-    }
-
-    const priceCheck = validateNonNegativeNumber(ticketPrice, 'Ticket price');
-    if (priceCheck.error) {
-      return res.status(400).json({ message: priceCheck.error });
-    }
-
+    const { seatsAvailable } = body;
     if (seatsAvailable === undefined || seatsAvailable === null) {
       return res.status(400).json({ message: 'Seats available is required' });
     }
@@ -140,22 +184,13 @@ export const createEvent = async (req, res) => {
       return res.status(400).json({ message: 'Seats available must be a non-negative integer' });
     }
 
-    // Normalize eventCode and category to match Event schema rules before duplicate checks.
-    const normalizedEventCode = codeCheck.value.toUpperCase();
-    const normalizedCategory = categoryCheck.value.toLowerCase();
-
-    const existingEvent = await Event.findOne({ eventCode: normalizedEventCode });
+    const existingEvent = await Event.findOne({ eventCode: inputCheck.data.eventCode });
     if (existingEvent) {
       return res.status(409).json({ message: 'An event with this event code already exists' });
     }
 
     const event = await Event.create({
-      eventCode: normalizedEventCode,
-      name: nameCheck.value,
-      venue: venueCheck.value,
-      category: normalizedCategory,
-      dateTime: dateCheck.date,
-      ticketPrice: priceCheck.value,
+      ...inputCheck.data,
       seatsAvailable,
     });
 
@@ -198,23 +233,20 @@ export const searchEvents = async (req, res) => {
       dateTime: { $gt: now },
     };
 
-    if (name !== undefined) {
-      if (typeof name !== 'string') {
-        return res.status(400).json({ message: 'Invalid name query parameter' });
-      }
-      if (name.trim()) {
-        // Use escaped case-insensitive $regex for safe partial text matching.
-        filter.name = { $regex: escapeRegex(name.trim()), $options: 'i' };
-      }
+    const nameCheck = parseRegexSearchParam(name, 'name');
+    if (nameCheck.error) {
+      return res.status(400).json({ message: nameCheck.error });
+    }
+    if (nameCheck.regexFilter) {
+      filter.name = nameCheck.regexFilter;
     }
 
-    if (venue !== undefined) {
-      if (typeof venue !== 'string') {
-        return res.status(400).json({ message: 'Invalid venue query parameter' });
-      }
-      if (venue.trim()) {
-        filter.venue = { $regex: escapeRegex(venue.trim()), $options: 'i' };
-      }
+    const venueCheck = parseRegexSearchParam(venue, 'venue');
+    if (venueCheck.error) {
+      return res.status(400).json({ message: venueCheck.error });
+    }
+    if (venueCheck.regexFilter) {
+      filter.venue = venueCheck.regexFilter;
     }
 
     if (category !== undefined) {
@@ -310,8 +342,8 @@ export const updateEvent = async (req, res) => {
       return res.status(400).json({ message: 'Invalid event ID' });
     }
 
-    const existingEvent = await Event.findById(id);
-    if (!existingEvent) {
+    const eventExists = await Event.exists({ _id: id });
+    if (!eventExists) {
       return res.status(404).json({ message: 'Event not found' });
     }
 
@@ -322,56 +354,12 @@ export const updateEvent = async (req, res) => {
       });
     }
 
-    const updates = {};
-
-    if (body.eventCode !== undefined) {
-      const codeCheck = validateRequiredString(body.eventCode, 'Event code');
-      if (codeCheck.error) {
-        return res.status(400).json({ message: codeCheck.error });
-      }
-      updates.eventCode = codeCheck.value.toUpperCase();
+    const inputCheck = validateAndNormalizeEventInput(body, { requireAll: false });
+    if (inputCheck.error) {
+      return res.status(400).json({ message: inputCheck.error });
     }
 
-    if (body.name !== undefined) {
-      const nameCheck = validateRequiredString(body.name, 'Event name');
-      if (nameCheck.error) {
-        return res.status(400).json({ message: nameCheck.error });
-      }
-      updates.name = nameCheck.value;
-    }
-
-    if (body.venue !== undefined) {
-      const venueCheck = validateRequiredString(body.venue, 'Venue');
-      if (venueCheck.error) {
-        return res.status(400).json({ message: venueCheck.error });
-      }
-      updates.venue = venueCheck.value;
-    }
-
-    if (body.category !== undefined) {
-      const categoryCheck = validateRequiredString(body.category, 'Category');
-      if (categoryCheck.error) {
-        return res.status(400).json({ message: categoryCheck.error });
-      }
-      updates.category = categoryCheck.value.toLowerCase();
-    }
-
-    if (body.dateTime !== undefined) {
-      const dateCheck = parseDateValue(body.dateTime, 'Event dateTime');
-      if (dateCheck.error) {
-        return res.status(400).json({ message: dateCheck.error });
-      }
-      updates.dateTime = dateCheck.date;
-    }
-
-    if (body.ticketPrice !== undefined) {
-      const priceCheck = validateNonNegativeNumber(body.ticketPrice, 'Ticket price');
-      if (priceCheck.error) {
-        return res.status(400).json({ message: priceCheck.error });
-      }
-      updates.ticketPrice = priceCheck.value;
-    }
-
+    const updates = inputCheck.data;
     if (Object.keys(updates).length === 0) {
       return res.status(400).json({ message: 'No valid event fields provided for update' });
     }
@@ -422,8 +410,8 @@ export const deleteEvent = async (req, res) => {
       return res.status(400).json({ message: 'Invalid event ID' });
     }
 
-    const existingEvent = await Event.findById(id);
-    if (!existingEvent) {
+    const eventExists = await Event.exists({ _id: id });
+    if (!eventExists) {
       return res.status(404).json({ message: 'Event not found' });
     }
 
