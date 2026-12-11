@@ -402,6 +402,39 @@ export const updateEvent = async (req, res) => {
   }
 };
 
+export const addSeats = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: 'Invalid event ID' });
+    }
+
+    const { seats } = req.body ?? {};
+    // Require a strict number integer so strings like "10", zero, negatives, and decimals are rejected.
+    if (typeof seats !== 'number' || !Number.isInteger(seats) || seats <= 0) {
+      return res.status(400).json({ message: 'Seats must be a positive integer' });
+    }
+
+    const updatedEvent = await Event.findByIdAndUpdate(
+      id,
+      { $inc: { seatsAvailable: seats } },
+      { returnDocument: 'after', runValidators: true },
+    );
+
+    if (!updatedEvent) {
+      return res.status(404).json({ message: 'Event not found' });
+    }
+
+    return res.status(200).json({
+      message: 'Seats added successfully',
+      event: updatedEvent,
+    });
+  } catch {
+    return res.status(500).json({ message: 'Server error while adding seats' });
+  }
+};
+
 export const deleteEvent = async (req, res) => {
   try {
     const { id } = req.params;
@@ -410,21 +443,37 @@ export const deleteEvent = async (req, res) => {
       return res.status(400).json({ message: 'Invalid event ID' });
     }
 
-    const eventExists = await Event.exists({ _id: id });
-    if (!eventExists) {
-      return res.status(404).json({ message: 'Event not found' });
-    }
+    const session = await mongoose.startSession();
+    let result = { status: 200, message: 'Event deleted successfully' };
 
-    const referencedBooking = await Booking.exists({ event: id });
-    if (referencedBooking) {
-      return res.status(409).json({
-        message: 'Cannot delete event because it is referenced by existing bookings',
+    try {
+      await session.withTransaction(async () => {
+        result = { status: 200, message: 'Event deleted successfully' };
+
+        const eventExists = await Event.exists({ _id: id }).session(session);
+        if (!eventExists) {
+          result = { status: 404, message: 'Event not found' };
+          return;
+        }
+
+        const referencedBooking = await Booking.exists({ event: id }).session(session);
+        if (referencedBooking) {
+          result = {
+            status: 409,
+            message: 'Cannot delete event because it is referenced by existing bookings',
+          };
+          return;
+        }
+
+        // Deleting inside a transaction conflicts on the Event document with concurrent bookings,
+        // preventing an orphaned booking from slipping in between the check and the delete.
+        await Event.findByIdAndDelete(id).session(session);
       });
+
+      return res.status(result.status).json({ message: result.message });
+    } finally {
+      await session.endSession();
     }
-
-    await Event.findByIdAndDelete(id);
-
-    return res.status(200).json({ message: 'Event deleted successfully' });
   } catch {
     return res.status(500).json({ message: 'Server error while deleting event' });
   }

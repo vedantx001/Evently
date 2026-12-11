@@ -1,6 +1,7 @@
 import express from 'express';
-import { addSeats, bookEvent } from '../controllers/bookingController.js';
+import { bookEvent } from '../controllers/bookingController.js';
 import {
+  addSeats,
   createEvent,
   deleteEvent,
   getEvents,
