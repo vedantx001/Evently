@@ -1,18 +1,44 @@
 import { useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
-import { Menu, Ticket, X } from 'lucide-react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { LogOut, Menu, ShieldCheck, Ticket, User, X } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { useAuth } from '../../hooks/useAuth';
 import Button from '../ui/Button';
 
-const NAV_LINKS = [
-  { label: 'Home', to: '/' },
-  { label: 'Explore Events', to: '/events' },
-];
+// Build navigation links dynamically based on authentication state and user role
+function getNavLinks(isAuthenticated, role) {
+  const baseLinks = [
+    { label: 'Home', to: '/' },
+    { label: 'Explore Events', to: '/events' },
+  ];
 
-// Clean responsive navigation bar shared across pages
+  if (!isAuthenticated) {
+    return baseLinks;
+  }
+
+  if (role === 'admin') {
+    return [...baseLinks, { label: 'Admin Dashboard', to: '/admin' }];
+  }
+
+  return [...baseLinks, { label: 'My Bookings', to: '/my-bookings' }];
+}
+
+// Responsive navigation bar reflecting guest, user, and admin authentication states
 function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const { user, isAuthenticated, isLoading, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const navLinks = getNavLinks(isAuthenticated, user?.role);
 
   const closeMenu = () => setIsMenuOpen(false);
+
+  const handleLogout = () => {
+    logout();
+    closeMenu();
+    toast.success('Signed out successfully');
+    navigate('/');
+  };
 
   // Highlight active route while keeping inactive links readable
   const getNavLinkClass = ({ isActive }) =>
@@ -38,21 +64,40 @@ function Navbar() {
 
           {/* Desktop navigation links */}
           <nav aria-label="Primary navigation" className="hidden items-center gap-8 md:flex">
-            {NAV_LINKS.map((link) => (
+            {navLinks.map((link) => (
               <NavLink key={link.to} to={link.to} end={link.to === '/'} className={getNavLinkClass}>
                 {link.label}
               </NavLink>
             ))}
           </nav>
 
-          {/* Desktop authentication links */}
+          {/* Desktop auth actions */}
           <div className="hidden items-center gap-3 md:flex">
-            <Button to="/login" variant="outline">
-              Login
-            </Button>
-            <Button to="/register" variant="primary">
-              Register
-            </Button>
+            {!isLoading && isAuthenticated ? (
+              <>
+                <div className="flex items-center gap-2 rounded-button border border-border bg-background px-3 py-1.5 text-sm font-medium text-text">
+                  {user?.role === 'admin' ? (
+                    <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
+                  ) : (
+                    <User className="h-4 w-4 text-primary" aria-hidden="true" />
+                  )}
+                  <span className="max-w-36 truncate">{user?.name}</span>
+                </div>
+                <Button type="button" variant="outline" onClick={handleLogout}>
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                  <span>Logout</span>
+                </Button>
+              </>
+            ) : !isLoading ? (
+              <>
+                <Button to="/login" variant="outline">
+                  Login
+                </Button>
+                <Button to="/register" variant="primary">
+                  Register
+                </Button>
+              </>
+            ) : null}
           </div>
 
           {/* Mobile menu toggle button */}
@@ -80,7 +125,7 @@ function Navbar() {
             className="border-t border-border py-4 md:hidden"
           >
             <div className="flex flex-col gap-2">
-              {NAV_LINKS.map((link) => (
+              {navLinks.map((link) => (
                 <NavLink
                   key={link.to}
                   to={link.to}
@@ -100,12 +145,36 @@ function Navbar() {
             </div>
 
             <div className="mt-4 flex flex-col gap-2.5 border-t border-border pt-4">
-              <Button to="/login" variant="outline" onClick={closeMenu} className="w-full">
-                Login
-              </Button>
-              <Button to="/register" variant="primary" onClick={closeMenu} className="w-full">
-                Register
-              </Button>
+              {!isLoading && isAuthenticated ? (
+                <>
+                  <div className="flex items-center gap-2 rounded-button border border-border bg-background px-3 py-2.5 text-sm font-medium text-text">
+                    {user?.role === 'admin' ? (
+                      <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
+                    ) : (
+                      <User className="h-4 w-4 text-primary" aria-hidden="true" />
+                    )}
+                    <span className="truncate">{user?.name}</span>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleLogout}
+                    className="w-full"
+                  >
+                    <LogOut className="h-4 w-4" aria-hidden="true" />
+                    <span>Logout</span>
+                  </Button>
+                </>
+              ) : !isLoading ? (
+                <>
+                  <Button to="/login" variant="outline" onClick={closeMenu} className="w-full">
+                    Login
+                  </Button>
+                  <Button to="/register" variant="primary" onClick={closeMenu} className="w-full">
+                    Register
+                  </Button>
+                </>
+              ) : null}
             </div>
           </nav>
         )}

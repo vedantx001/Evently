@@ -1,13 +1,40 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
-import Navbar from './components/layout/Navbar';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { ArrowLeft, Loader2 } from 'lucide-react';
+import { Toaster } from 'react-hot-toast';
+import ProtectedRoute from './components/auth/ProtectedRoute';
 import Footer from './components/layout/Footer';
+import Navbar from './components/layout/Navbar';
 import Button from './components/ui/Button';
+import { AuthProvider } from './context/AuthContext';
+import { useAuth } from './hooks/useAuth';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 
-// Temporary placeholder for routes that will be implemented in later phases
+// Redirects already-authenticated users away from guest-only auth pages
+function GuestRoute({ children }) {
+  const { user, isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-surface text-text">
+        <div className="flex items-center gap-2.5 text-sm font-medium text-muted">
+          <Loader2 className="h-5 w-5 animate-spin text-primary" aria-hidden="true" />
+          <span>Loading session...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (isAuthenticated) {
+    const destination = user?.role === 'admin' ? '/admin' : '/events';
+    return <Navigate to={destination} replace />;
+  }
+
+  return children;
+}
+
+// Temporary placeholder for feature pages scheduled for upcoming phases
 function PlaceholderPage({ title, description }) {
   return (
     <div className="flex min-h-screen flex-col bg-background text-text">
@@ -40,49 +67,79 @@ function PlaceholderPage({ title, description }) {
 
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route
-          path="/events"
-          element={
-            <PlaceholderPage
-              title="Explore Events"
-              description="The full event directory and browsing experience will be implemented in an upcoming phase."
-            />
-          }
-        />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-        <Route
-          path="/my-bookings"
-          element={
-            <PlaceholderPage
-              title="My Bookings"
-              description="Your ticket bookings will appear here once ticket booking is implemented."
-            />
-          }
-        />
-        <Route
-          path="/admin"
-          element={
-            <PlaceholderPage
-              title="Admin Dashboard"
-              description="Event management tools for admins will be implemented in a later phase."
-            />
-          }
-        />
-        <Route
-          path="*"
-          element={
-            <PlaceholderPage
-              title="Page Not Found"
-              description="The page you are looking for does not exist yet."
-            />
-          }
-        />
-      </Routes>
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter>
+        <Toaster position="top-right" />
+        <Routes>
+          {/* Public routes */}
+          <Route path="/" element={<LandingPage />} />
+          <Route
+            path="/events"
+            element={
+              <PlaceholderPage
+                title="Explore Events"
+                description="The full event directory and browsing experience will be implemented in an upcoming phase."
+              />
+            }
+          />
+
+          {/* Guest-only auth routes */}
+          <Route
+            path="/login"
+            element={
+              <GuestRoute>
+                <LoginPage />
+              </GuestRoute>
+            }
+          />
+          <Route
+            path="/register"
+            element={
+              <GuestRoute>
+                <RegisterPage />
+              </GuestRoute>
+            }
+          />
+
+          {/* Authenticated user routes */}
+          <Route
+            path="/my-bookings"
+            element={
+              <ProtectedRoute>
+                <PlaceholderPage
+                  title="My Bookings"
+                  description="Your ticket bookings will appear here once ticket booking is implemented."
+                />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Administrator-only routes */}
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <PlaceholderPage
+                  title="Admin Dashboard"
+                  description="Event management tools for admins will be implemented in a later phase."
+                />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Fallback route */}
+          <Route
+            path="*"
+            element={
+              <PlaceholderPage
+                title="Page Not Found"
+                description="The page you are looking for does not exist yet."
+              />
+            }
+          />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
 

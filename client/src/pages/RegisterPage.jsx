@@ -1,18 +1,23 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Mail, User } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { AlertCircle, Loader2, Mail, User } from 'lucide-react';
+import toast from 'react-hot-toast';
 import AuthLayout from '../components/layout/AuthLayout';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import PasswordInput from '../components/ui/PasswordInput';
+import { getApiErrorMessage } from '../services/api';
+import { registerUser } from '../services/authService';
 
 // Validation rules kept consistent with server/controllers/authController.js
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 8;
 const MAX_BCRYPT_BYTES = 72;
 
-// Registration page with controlled inputs and client-side validation (Stage 1 UI only)
+// Registration page integrated with backend /api/auth/register endpoint
 function RegisterPage() {
+  const navigate = useNavigate();
+
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -20,14 +25,19 @@ function RegisterPage() {
     confirmPassword: '',
   });
   const [errors, setErrors] = useState({});
+  const [apiError, setApiError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
 
-    // Clear the field error as soon as the user edits that input
+    // Clear the field error and server error banner as the user edits
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: '' }));
+    }
+    if (apiError) {
+      setApiError('');
     }
   };
 
@@ -64,8 +74,9 @@ function RegisterPage() {
     return nextErrors;
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+    if (isSubmitting) return;
 
     const validationErrors = validateForm();
     if (Object.keys(validationErrors).length > 0) {
@@ -74,7 +85,30 @@ function RegisterPage() {
     }
 
     setErrors({});
-    // TODO (Stage 2): Integrate POST /api/auth/register with { name, email, password } (exclude confirmPassword)
+    setApiError('');
+    setIsSubmitting(true);
+
+    try {
+      // Send only fields accepted by POST /api/auth/register (exclude confirmPassword)
+      await registerUser({
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        password: formData.password,
+      });
+
+      const successText = 'Account created successfully. Please sign in.';
+      toast.success(successText);
+      navigate('/login', {
+        replace: true,
+        state: { registrationSuccess: successText },
+      });
+    } catch (error) {
+      setApiError(
+        getApiErrorMessage(error, 'Unable to create account. Please try again.'),
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -84,6 +118,16 @@ function RegisterPage() {
       brandHeadline="Join a community built for live experiences."
       brandDescription="Create your Evently account to discover curated events and reserve tickets in seconds."
     >
+      {apiError && (
+        <div
+          role="alert"
+          className="mb-5 flex items-start gap-2.5 rounded-button border border-error/30 bg-error/10 p-3.5 text-sm text-error"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{apiError}</span>
+        </div>
+      )}
+
       <form onSubmit={handleSubmit} noValidate className="space-y-5">
         <Input
           label="Full name"
@@ -134,8 +178,20 @@ function RegisterPage() {
           required
         />
 
-        <Button type="submit" variant="primary" className="w-full py-2.5">
-          Create account
+        <Button
+          type="submit"
+          variant="primary"
+          disabled={isSubmitting}
+          className="w-full py-2.5"
+        >
+          {isSubmitting ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              <span>Creating account...</span>
+            </>
+          ) : (
+            <span>Create account</span>
+          )}
         </Button>
       </form>
 
