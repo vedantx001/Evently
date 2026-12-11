@@ -4,6 +4,8 @@ import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
 import Button from './components/ui/Button';
 import LandingPage from './pages/LandingPage';
+import LoginPage from './pages/LoginPage';
+import RegisterPage from './pages/RegisterPage';
 
 // Temporary placeholder for routes that will be implemented in later phases
 function PlaceholderPage({ title, description }) {
@@ -50,24 +52,8 @@ function App() {
             />
           }
         />
-        <Route
-          path="/login"
-          element={
-            <PlaceholderPage
-              title="Login"
-              description="User login will be implemented in the authentication phase."
-            />
-          }
-        />
-        <Route
-          path="/register"
-          element={
-            <PlaceholderPage
-              title="Register"
-              description="Account registration will be implemented in the authentication phase."
-            />
-          }
-        />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
         <Route
           path="/my-bookings"
           element={
