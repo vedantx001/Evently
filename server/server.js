@@ -1,35 +1,26 @@
-import dns from "node:dns";
-import express from "express";
-import dotenv from "dotenv";
-import cors from "cors";
-import connectDB from "./config/db.js";
+// Load environment variables before importing modules that may read process.env.
+import 'dotenv/config';
+import dns from 'node:dns';
+import app from './app.js';
+import connectDB from './config/db.js';
 
-// Fix Node.js DNS resolution on Windows
-dns.setServers(["1.1.1.1", "8.8.8.8"]);
+// Fix Node.js DNS SRV resolution issues on Windows when connecting to MongoDB Atlas.
+dns.setServers(['1.1.1.1', '8.8.8.8']);
 
-dotenv.config();
-
-const app = express();
-
-// Middleware
-app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-
-await connectDB();
-
-// Routes
-app.get("/", (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: "Evently API is running!",
-  });
-});
-
-// Port
 const PORT = process.env.PORT || 5000;
 
-// Start server
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+const startServer = async () => {
+  try {
+    // Connect to MongoDB first so the server never accepts requests without a database.
+    await connectDB();
+
+    app.listen(PORT, () => {
+      console.log(`Server running on port ${PORT}`);
+    });
+  } catch (error) {
+    console.error(`Failed to start server: ${error.message}`);
+    process.exit(1);
+  }
+};
+
+startServer();
