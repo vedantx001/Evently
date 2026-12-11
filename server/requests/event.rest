@@ -1,0 +1,227 @@
+@baseUrl = http://localhost:5000
+
+# Replace placeholder credentials with your local seeded admin / registered user
+# (or configure REST Client environment variables in VS Code settings).
+@adminEmail = admin@evently.local
+@adminPassword = Vedant1234
+@userEmail = alice.dev@example.com
+@userPassword = Password123!
+
+@adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI2YjFiODFjM2MzYWRmODhlY2ZlYzc2ZTQiLCJyb2xlIjoiYWRtaW4iLCJpYXQiOjE3OTY5NzA3NzQsImV4cCI6MTc5NzA1NzE3NH0.rHwsPlQmzW7ialUgIyVvwN03Rgs5qlP8TfZGbLqgFDA
+@userToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI2YjFiODA1OWQ1N2NjNDBmYWE0ZTc5YjkiLCJyb2xlIjoidXNlciIsImlhdCI6MTc5Njk3MDgwNywiZXhwIjoxNzk3MDU3MjA3fQ.eCBSsznzqrtNZIoxRKgdK0nAu-VcakNfAq4B1ZeWAO0
+@eventId = 6b1b994d2f8b8be24167326d
+
+# ==============================================================================
+# 1. AUTHENTICATION SETUP
+# Run both login requests first so @adminToken and @userToken are populated.
+# Seed admin via `npm run seed:admin` and register a user via server/requests/auth.rest.
+# ==============================================================================
+
+### 1.1 Administrator login (expects 200)
+# @name adminLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{adminEmail}}",
+  "password": "{{adminPassword}}"
+}
+
+### 1.2 Regular user login (expects 200)
+# @name userLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{userEmail}}",
+  "password": "{{userPassword}}"
+}
+
+# ==============================================================================
+# 2. CREATE EVENT (POST /api/events)
+# Run 2.1 first so @eventId is captured for Update and Delete requests.
+# ==============================================================================
+
+### 2.1 Create a valid event as an administrator (expects 201)
+# @name createEvent
+POST {{baseUrl}}/api/events
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "eventCode": "EVT-LIVE-2027",
+  "name": "Spring Jazz Festival",
+  "venue": "Grand Symphony Hall",
+  "category": "Music",
+  "dateTime": "2027-04-18T19:00:00.000Z",
+  "ticketPrice": 75,
+  "seatsAvailable": 250
+}
+
+### 2.2 Attempt to create an event with a duplicate event code (expects 409)
+POST {{baseUrl}}/api/events
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "eventCode": "  evt-live-2027  ",
+  "name": "Duplicate Jazz Festival",
+  "venue": "City Arena",
+  "category": "music",
+  "dateTime": "2027-05-10T18:00:00.000Z",
+  "ticketPrice": 60,
+  "seatsAvailable": 100
+}
+
+### 2.3 Attempt to create an event with invalid data (expects 400)
+POST {{baseUrl}}/api/events
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "eventCode": "EVT-INVALID-2027",
+  "name": "Invalid Price Event",
+  "venue": "Downtown Hall",
+  "category": "technology",
+  "dateTime": "2027-06-01T10:00:00.000Z",
+  "ticketPrice": -25,
+  "seatsAvailable": 10.5
+}
+
+### 2.4 Attempt to create an event as a regular user (expects 403)
+POST {{baseUrl}}/api/events
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "eventCode": "EVT-USER-2027",
+  "name": "Unauthorized Event",
+  "venue": "Local Theater",
+  "category": "arts",
+  "dateTime": "2027-06-15T18:30:00.000Z",
+  "ticketPrice": 30,
+  "seatsAvailable": 50
+}
+
+### 2.5 Attempt to create an event without authentication (expects 401)
+POST {{baseUrl}}/api/events
+Content-Type: application/json
+
+{
+  "eventCode": "EVT-ANON-2027",
+  "name": "Unauthenticated Event",
+  "venue": "Local Theater",
+  "category": "arts",
+  "dateTime": "2027-06-15T18:30:00.000Z",
+  "ticketPrice": 30,
+  "seatsAvailable": 50
+}
+
+# ==============================================================================
+# 3. VIEW EVENTS (GET /api/events)
+# ==============================================================================
+
+### 3.1 View upcoming events as a regular user (expects 200)
+GET {{baseUrl}}/api/events
+Authorization: Bearer {{userToken}}
+
+### 3.2 View upcoming events as an administrator (expects 200)
+GET {{baseUrl}}/api/events
+Authorization: Bearer {{adminToken}}
+
+### 3.3 Attempt to view events without authentication (expects 401)
+GET {{baseUrl}}/api/events
+
+# ==============================================================================
+# 4. SEARCH EVENTS (GET /api/events/search)
+# ==============================================================================
+
+### 4.1 Search by event name (expects 200)
+GET {{baseUrl}}/api/events/search?name=jazz
+Authorization: Bearer {{userToken}}
+
+### 4.2 Search by venue (expects 200)
+GET {{baseUrl}}/api/events/search?venue=symphony
+Authorization: Bearer {{userToken}}
+
+### 4.3 Filter by category (expects 200)
+GET {{baseUrl}}/api/events/search?category=music
+Authorization: Bearer {{userToken}}
+
+### 4.4 Filter by date range (expects 200)
+GET {{baseUrl}}/api/events/search?startDate=2027-01-01&endDate=2027-12-31
+Authorization: Bearer {{userToken}}
+
+### 4.5 Filter by price range (expects 200)
+GET {{baseUrl}}/api/events/search?minPrice=50&maxPrice=100
+Authorization: Bearer {{userToken}}
+
+### 4.6 Combine multiple filters with AND logic (expects 200)
+GET {{baseUrl}}/api/events/search?name=jazz&venue=symphony&category=music&minPrice=50&maxPrice=100
+Authorization: Bearer {{userToken}}
+
+### 4.7 Search for nonexistent events (expects 200 with empty events array)
+GET {{baseUrl}}/api/events/search?name=nonexistent-opera-2099
+Authorization: Bearer {{userToken}}
+
+### 4.8 Search using an invalid price range (expects 400)
+GET {{baseUrl}}/api/events/search?minPrice=100&maxPrice=25
+Authorization: Bearer {{userToken}}
+
+# ==============================================================================
+# 5. UPDATE EVENT (PUT /api/events/:id)
+# ==============================================================================
+
+### 5.1 Update the name and ticket price of an existing event (expects 200)
+PUT {{baseUrl}}/api/events/{{eventId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Spring Jazz Festival - VIP Edition",
+  "ticketPrice": 90
+}
+
+### 5.2 Attempt to update seatsAvailable (expects 400)
+PUT {{baseUrl}}/api/events/{{eventId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "seatsAvailable": 500
+}
+
+### 5.3 Attempt to update an event as a regular user (expects 403)
+PUT {{baseUrl}}/api/events/{{eventId}}
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "name": "Blocked User Update"
+}
+
+### 5.4 Attempt to update a nonexistent event (expects 404)
+PUT {{baseUrl}}/api/events/000000000000000000000000
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Missing Event"
+}
+
+# ==============================================================================
+# 6. DELETE EVENT (DELETE /api/events/:id)
+# Destructive operations placed last.
+# ==============================================================================
+
+### 6.1 Attempt to delete an event as a regular user (expects 403)
+DELETE {{baseUrl}}/api/events/{{eventId}}
+Authorization: Bearer {{userToken}}
+
+### 6.2 Delete an existing event as an administrator (expects 200)
+DELETE {{baseUrl}}/api/events/{{eventId}}
+Authorization: Bearer {{adminToken}}
+
+### 6.3 Attempt to delete the same event again (expects 404)
+DELETE {{baseUrl}}/api/events/{{eventId}}
+Authorization: Bearer {{adminToken}}
