@@ -1,0 +1,109 @@
+@baseUrl = http://localhost:5000
+@testUserEmail = alice.dev@example.com
+@testUserPassword = Password123!
+
+### 1. Successful user registration (expects 201)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "name": "Alice Johnson",
+  "email": "{{testUserEmail}}",
+  "password": "{{testUserPassword}}"
+}
+
+### 2. Duplicate email registration (expects 409)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "name": "Alice Duplicate",
+  "email": "ALICE.DEV@example.com",
+  "password": "{{testUserPassword}}"
+}
+
+### 3. Registration with missing required fields (expects 400)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "missing.name@example.com"
+}
+
+### 4. Registration with invalid email (expects 400)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "name": "Invalid Email User",
+  "email": "not-an-email",
+  "password": "{{testUserPassword}}"
+}
+
+### 5. Registration with a short password (expects 400)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "name": "Short Password User",
+  "email": "short.pass@example.com",
+  "password": "short"
+}
+
+### 6. Registration with role "admin" to verify privilege escalation prevention (expects 201 with role "user")
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "name": "Escalation Test User",
+  "email": "escalation.test@example.com",
+  "password": "{{testUserPassword}}",
+  "role": "admin"
+}
+
+### 7. Successful user login (named request: use {{userLogin.response.body.token}} for protected routes)
+# @name userLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{testUserEmail}}",
+  "password": "{{testUserPassword}}"
+}
+
+### 8. Login with an incorrect password (expects 401)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{testUserEmail}}",
+  "password": "WrongPassword123!"
+}
+
+### 9. Login with a nonexistent email (expects 401 with same generic message)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "nonexistent@example.com",
+  "password": "{{testUserPassword}}"
+}
+
+### 10. Login with missing credentials (expects 400)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{testUserEmail}}"
+}
+
+### 11. Administrator login using placeholder credentials (named request: use {{adminLogin.response.body.token}} for admin routes)
+# Before sending, ensure these placeholder values match the ADMIN_EMAIL and ADMIN_PASSWORD you seeded via server/.env.
+# @name adminLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "dummy",
+  "password": "dummy"
+}
