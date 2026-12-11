@@ -1,0 +1,329 @@
+@baseUrl = http://localhost:5000
+
+# Replace these dummy credentials with your local seeded admin / registered test users
+# (or configure REST Client environment variables in VS Code settings).
+@adminEmail = dummy
+@adminPassword = dummy
+@userOneEmail = alice.dev@example.com
+@userOnePassword = Password123!
+@userTwoEmail = peter.dev@example.com
+@userTwoPassword = Password123!
+
+# Reusable variables populated automatically from named setup & booking responses.
+@adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI2YjFiODFjM2MzYWRmODhlY2ZlYzc2ZTQiLCJyb2xlIjoiYWRtaW4iLCJpYXQiOjE3OTY5OTU4ODksImV4cCI6MTc5NzA4MjI4OX0.79rSz9acLoAilfujCyM9VFo3J8rw7j-js_3AJQ6j4X8
+@userOneToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI2YjFiODA1OWQ1N2NjNDBmYWE0ZTc5YjkiLCJyb2xlIjoidXNlciIsImlhdCI6MTc5Njk5NTkwOSwiZXhwIjoxNzk3MDgyMzA5fQ.IRWedpbMgnqMrQQDpFiVUlpe4Ix_fbsur7kgR1jJ9oc
+@userTwoToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI2YjFiZmIxMDY0YmUwNjI4YWJhMTg3YmUiLCJyb2xlIjoidXNlciIsImlhdCI6MTc5Njk5NTkyNiwiZXhwIjoxNzk3MDgyMzI2fQ.8b7eTWD3HfN0FHX1gwdJ02uecsSPc2T1SwxFvxXnj40
+@eventId = 6b1bfbe164be0628aba187bf
+@bookingId = 6b1bfc1164be0628aba187c0
+@pastEventId = {{createPastEvent.response.body.event._id}}
+@lateCancelEventId = {{createLateCancelEvent.response.body.event._id}}
+@lateCancelBookingId = {{bookLateCancelEvent.response.body.booking._id}}
+
+# ==============================================================================
+# 1. SETUP REQUESTS
+# Prerequisites:
+# 1. Run `npm run seed:admin` in server/ (or use your seeded admin credentials).
+# 2. Register userOne and userTwo if they do not exist yet (1.0a & 1.0b).
+# 3. Run 1.1, 1.2, 1.3, and 1.4 in order before running sections 2-5.
+# ==============================================================================
+
+
+### 1.1 Administrator login (expects 200) -> populates @adminToken
+# @name adminLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{adminEmail}}",
+  "password": "{{adminPassword}}"
+}
+
+### 1.2 First regular user login (expects 200) -> populates @userOneToken
+# @name userOneLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{userOneEmail}}",
+  "password": "{{userOnePassword}}"
+}
+
+### 1.3 Second regular user login (expects 200) -> populates @userTwoToken
+# @name userTwoLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{userTwoEmail}}",
+  "password": "{{userTwoPassword}}"
+}
+
+### 1.4 Create an upcoming event with 10 seats as administrator (expects 201) -> populates @eventId
+# Initial seatsAvailable: 10, ticketPrice: 50
+# Note: Change eventCode if re-running against the same database.
+# @name createUpcomingEvent
+POST {{baseUrl}}/api/events
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "eventCode": "EVT-279138-Ahm",
+  "name": "Standup Comedy Night - Samay Raina",
+  "venue": "Grand Convention Hall",
+  "category": "Entertainment",
+  "dateTime": "2027-08-15T19:00:00.000Z",
+  "ticketPrice": 800,
+  "seatsAvailable": 10
+}
+
+### 1.5 Check upcoming events to confirm initial seat count is 10 (expects 200)
+GET {{baseUrl}}/api/events
+Authorization: Bearer {{userOneToken}}
+
+# ==============================================================================
+# 2. BOOKING REQUESTS (POST /api/events/:id/book)
+# ==============================================================================
+
+### 2.1 Successfully book 3 tickets as User One (expects 201) -> populates @bookingId
+# Expected seat count after request: 10 - 3 = 7 seatsAvailable.
+# Expected booking fields: totalPrice = 150 (3 * 50), status = "confirmed", user = User One.
+# @name bookTicketsSuccess
+POST {{baseUrl}}/api/events/{{eventId}}/book
+Authorization: Bearer {{userOneToken}}
+Content-Type: application/json
+
+{
+  "tickets": 3
+}
+
+### 2.2 Verify seat deduction via GET /api/events (expects 200, seatsAvailable = 7)
+GET {{baseUrl}}/api/events
+Authorization: Bearer {{userOneToken}}
+
+### 2.3 Reject booking zero tickets (expects 400; seatsAvailable stays 7)
+POST {{baseUrl}}/api/events/{{eventId}}/book
+Authorization: Bearer {{userOneToken}}
+Content-Type: application/json
+
+{
+  "tickets": 0
+}
+
+### 2.4 Reject booking negative tickets (expects 400; seatsAvailable stays 7)
+POST {{baseUrl}}/api/events/{{eventId}}/book
+Authorization: Bearer {{userOneToken}}
+Content-Type: application/json
+
+{
+  "tickets": -2
+}
+
+### 2.5 Reject booking fractional tickets (expects 400; seatsAvailable stays 7)
+POST {{baseUrl}}/api/events/{{eventId}}/book
+Authorization: Bearer {{userOneToken}}
+Content-Type: application/json
+
+{
+  "tickets": 1.5
+}
+
+### 2.6 Reject booking more tickets than available seats (expects 400; seatsAvailable stays 7)
+POST {{baseUrl}}/api/events/{{eventId}}/book
+Authorization: Bearer {{userOneToken}}
+Content-Type: application/json
+
+{
+  "tickets": 8
+}
+
+### 2.7 Setup fixture for past-event test: create a past event as administrator (expects 201) -> populates @pastEventId
+# @name createPastEvent
+POST {{baseUrl}}/api/events
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "eventCode": "EVT-PAST-MANUAL-01",
+  "name": "Past Tech Meetup",
+  "venue": "Old Auditorium",
+  "category": "technology",
+  "dateTime": "2020-01-01T10:00:00.000Z",
+  "ticketPrice": 40,
+  "seatsAvailable": 10
+}
+
+### 2.8 Reject booking tickets for a past event (expects 400; past event seatsAvailable stays 10)
+POST {{baseUrl}}/api/events/{{pastEventId}}/book
+Authorization: Bearer {{userOneToken}}
+Content-Type: application/json
+
+{
+  "tickets": 2
+}
+
+### 2.9 Reject booking tickets for a nonexistent event (expects 404)
+POST {{baseUrl}}/api/events/000000000000000000000000/book
+Authorization: Bearer {{userOneToken}}
+Content-Type: application/json
+
+{
+  "tickets": 1
+}
+
+### 2.10 Reject booking without authentication (expects 401)
+POST {{baseUrl}}/api/events/{{eventId}}/book
+Content-Type: application/json
+
+{
+  "tickets": 1
+}
+
+# ==============================================================================
+# 3. ADD SEATS REQUESTS (POST /api/events/:id/add-seats)
+# ==============================================================================
+
+### 3.1 Successfully add 5 seats as administrator (expects 200)
+# Expected seat count after request: 7 + 5 = 12 seatsAvailable.
+POST {{baseUrl}}/api/events/{{eventId}}/add-seats
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "seats": 5
+}
+
+### 3.2 Verify seat addition via GET /api/events (expects 200, seatsAvailable = 12)
+GET {{baseUrl}}/api/events
+Authorization: Bearer {{adminToken}}
+
+### 3.3 Reject adding seats as a regular user (expects 403; seatsAvailable stays 12)
+POST {{baseUrl}}/api/events/{{eventId}}/add-seats
+Authorization: Bearer {{userOneToken}}
+Content-Type: application/json
+
+{
+  "seats": 10
+}
+
+### 3.4a Reject adding zero seats as administrator (expects 400; seatsAvailable stays 12)
+POST {{baseUrl}}/api/events/{{eventId}}/add-seats
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "seats": 0
+}
+
+### 3.4b Reject adding negative seats as administrator (expects 400; seatsAvailable stays 12)
+POST {{baseUrl}}/api/events/{{eventId}}/add-seats
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "seats": -5
+}
+
+### 3.5 Reject adding seats to a nonexistent event (expects 404)
+POST {{baseUrl}}/api/events/000000000000000000000000/add-seats
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "seats": 5
+}
+
+# ==============================================================================
+# 4. MY BOOKINGS REQUESTS (GET /api/bookings/me)
+# ==============================================================================
+
+### 4.1 View User One's bookings (expects 200)
+# Returns User One's confirmed booking (3 tickets, totalPrice 150) with populated event details.
+GET {{baseUrl}}/api/bookings/me
+Authorization: Bearer {{userOneToken}}
+
+### 4.2 View User Two's bookings (expects 200)
+# Returns an empty bookings array [] if User Two has not booked any tickets.
+GET {{baseUrl}}/api/bookings/me
+Authorization: Bearer {{userTwoToken}}
+
+### 4.3 Reject viewing bookings without authentication (expects 401)
+GET {{baseUrl}}/api/bookings/me
+
+# ==============================================================================
+# 5. CANCELLATION REQUESTS (POST /api/bookings/:id/cancel)
+# Placed last because cancellation modifies booking status and seat counts.
+# ==============================================================================
+
+### 5.1 Reject cancelling User One's booking as User Two (expects 403; seatsAvailable stays 12)
+POST {{baseUrl}}/api/bookings/{{bookingId}}/cancel
+Authorization: Bearer {{userTwoToken}}
+
+### 5.2 Successfully cancel booking as its owner, User One (expects 200)
+# Expected booking status after request: "cancelled" (document is kept in MongoDB).
+# Expected seat count after request: 12 + 3 = 15 seatsAvailable.
+POST {{baseUrl}}/api/bookings/{{bookingId}}/cancel
+Authorization: Bearer {{userOneToken}}
+
+### 5.3 Verify seat restoration via GET /api/events (expects 200, seatsAvailable = 15)
+GET {{baseUrl}}/api/events
+Authorization: Bearer {{userOneToken}}
+
+### 5.4 Verify User One's history still includes the cancelled booking (expects 200, status = "cancelled")
+GET {{baseUrl}}/api/bookings/me
+Authorization: Bearer {{userOneToken}}
+
+### 5.5 Reject double cancellation of the same booking (expects 400; seatsAvailable stays 15)
+POST {{baseUrl}}/api/bookings/{{bookingId}}/cancel
+Authorization: Bearer {{userOneToken}}
+
+### 5.6 Reject cancelling a nonexistent booking (expects 404)
+POST {{baseUrl}}/api/bookings/000000000000000000000000/cancel
+Authorization: Bearer {{userOneToken}}
+
+# ------------------------------------------------------------------------------
+# Late Cancellation Fixture & Test (5.7a - 5.7d)
+# Because past events cannot be booked directly, create an upcoming event,
+# book 1 ticket, move its dateTime into the past via PUT /api/events/:id
+# (or directly in MongoDB), and then attempt to cancel the booking.
+# ------------------------------------------------------------------------------
+
+### 5.7a Fixture Step 1: Create a second upcoming event as administrator (expects 201) -> populates @lateCancelEventId
+# @name createLateCancelEvent
+POST {{baseUrl}}/api/events
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "eventCode": "EVT-LATE-CANCEL-01",
+  "name": "Late Cancel Fixture Event",
+  "venue": "City Hall",
+  "category": "music",
+  "dateTime": "2027-09-01T18:00:00.000Z",
+  "ticketPrice": 30,
+  "seatsAvailable": 5
+}
+
+### 5.7b Fixture Step 2: Book 1 ticket for the fixture event as User One (expects 201) -> populates @lateCancelBookingId
+# Expected fixture event seatsAvailable after booking: 5 - 1 = 4.
+# @name bookLateCancelEvent
+POST {{baseUrl}}/api/events/{{lateCancelEventId}}/book
+Authorization: Bearer {{userOneToken}}
+Content-Type: application/json
+
+{
+  "tickets": 1
+}
+
+### 5.7c Fixture Step 3: Move the fixture event dateTime into the past as administrator (expects 200)
+PUT {{baseUrl}}/api/events/{{lateCancelEventId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "dateTime": "2020-01-01T10:00:00.000Z"
+}
+
+### 5.7d Reject cancelling a booking after the associated event has started (expects 400)
+# Expected state after request: booking remains "confirmed" and fixture event seatsAvailable stays 4.
+POST {{baseUrl}}/api/bookings/{{lateCancelBookingId}}/cancel
+Authorization: Bearer {{userOneToken}}

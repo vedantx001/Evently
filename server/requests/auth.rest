@@ -1,5 +1,5 @@
 @baseUrl = http://localhost:5000
-@testUserEmail = alice.dev@example.com
+@testUserEmail = peter.dev@example.com
 @testUserPassword = Password123!
 
 ### 1. Successful user registration (expects 201)
@@ -7,7 +7,7 @@ POST {{baseUrl}}/api/auth/register
 Content-Type: application/json
 
 {
-  "name": "Alice Johnson",
+  "name": "Peter Parker",
   "email": "{{testUserEmail}}",
   "password": "{{testUserPassword}}"
 }

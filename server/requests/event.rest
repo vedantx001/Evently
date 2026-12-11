@@ -2,8 +2,8 @@
 
 # Replace placeholder credentials with your local seeded admin / registered user
 # (or configure REST Client environment variables in VS Code settings).
-@adminEmail = admin@evently.local
-@adminPassword = Vedant1234
+@adminEmail = dummy
+@adminPassword = dummy
 @userEmail = alice.dev@example.com
 @userPassword = Password123!
 
