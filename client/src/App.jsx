@@ -2,7 +2,6 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { Toaster } from 'react-hot-toast';
 import ProtectedRoute from './components/auth/ProtectedRoute';
-import AdminLayout from './components/layout/AdminLayout';
 import Footer from './components/layout/Footer';
 import Navbar from './components/layout/Navbar';
 import Button from './components/ui/Button';
@@ -14,6 +13,7 @@ import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import MyBookingsPage from './pages/MyBookingsPage';
 import RegisterPage from './pages/RegisterPage';
+import AdminDashboardPage from './pages/admin/AdminDashboardPage';
 import CreateEventPage from './pages/admin/CreateEventPage';
 import EditEventPage from './pages/admin/EditEventPage';
 import ManageEventsPage from './pages/admin/ManageEventsPage';
@@ -41,7 +41,7 @@ function GuestRoute({ children }) {
   return children;
 }
 
-// Temporary placeholder for feature pages scheduled for upcoming phases
+// Fallback page for unknown routes
 function PlaceholderPage({ title, description }) {
   return (
     <div className="flex min-h-screen flex-col bg-background text-text">
@@ -69,33 +69,6 @@ function PlaceholderPage({ title, description }) {
 
       <Footer />
     </div>
-  );
-}
-
-// Temporary placeholder for the Admin Dashboard inside AdminLayout until dashboard implementation
-function AdminDashboardPlaceholder() {
-  return (
-    <AdminLayout>
-      <div className="flex min-h-[70vh] items-center justify-center">
-        <div className="w-full max-w-lg rounded-card border border-border bg-surface p-8 text-center shadow-card">
-          <span className="inline-block rounded-full bg-primary-light px-3 py-1 text-xs font-semibold text-primary">
-            Coming Soon
-          </span>
-          <h1 className="mt-4 text-2xl font-bold tracking-tight text-text sm:text-3xl">
-            Admin Dashboard
-          </h1>
-          <p className="mt-3 text-sm leading-relaxed text-muted sm:text-base">
-            Dashboard overview and analytics will be implemented in an upcoming stage.
-            Use Manage Events to create, update, or remove events.
-          </p>
-          <div className="mt-6">
-            <Button to="/admin/events" variant="primary">
-              Go to Manage Events
-            </Button>
-          </div>
-        </div>
-      </div>
-    </AdminLayout>
   );
 }
 
@@ -157,7 +130,7 @@ function App() {
             path="/admin"
             element={
               <ProtectedRoute allowedRoles={['admin']}>
-                <Navigate to="/admin/events" replace />
+                <AdminDashboardPage />
               </ProtectedRoute>
             }
           />
@@ -165,7 +138,7 @@ function App() {
             path="/admin/dashboard"
             element={
               <ProtectedRoute allowedRoles={['admin']}>
-                <AdminDashboardPlaceholder />
+                <Navigate to="/admin" replace />
               </ProtectedRoute>
             }
           />

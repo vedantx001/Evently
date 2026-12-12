@@ -58,7 +58,8 @@ function AdminSidebar() {
         {/* Sidebar navigation links */}
         <nav aria-label="Admin navigation" className="mt-6 space-y-1.5">
           <NavLink
-            to="/admin/dashboard"
+            to="/admin"
+            end
             onClick={closeMobile}
             className={({ isActive }) =>
               `${navLinkBase} ${
