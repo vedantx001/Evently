@@ -19,7 +19,7 @@ import {
 } from '../../utils/eventHelpers';
 import Button from '../ui/Button';
 
-// Horizontal desktop / stacked mobile booking card displaying backend-supported booking & event details
+// Horizontal desktop / stacked mobile booking card displaying authoritative backend booking data
 function BookingCard({ booking, onCancelRequest }) {
   const event = booking.event;
   const hasEvent = Boolean(event);
@@ -30,12 +30,8 @@ function BookingCard({ booking, onCancelRequest }) {
   // Match backend cancelBooking rules: only confirmed bookings for future events can be cancelled
   const canCancel = booking.status === 'confirmed' && hasEvent && !isPast;
 
-  // Use /events/:id only when a real MongoDB ObjectId is present; mock bookings route to /events
-  const viewEventRoute = hasEvent
-    ? isValidObjectId(event._id)
-      ? `/events/${event._id}`
-      : '/events'
-    : null;
+  const viewEventRoute =
+    hasEvent && isValidObjectId(event._id) ? `/events/${event._id}` : null;
 
   return (
     <article className="flex flex-col overflow-hidden rounded-card border border-border bg-surface shadow-card transition-shadow duration-200 hover:shadow-card-hover md:flex-row">
@@ -60,7 +56,7 @@ function BookingCard({ booking, onCancelRequest }) {
       {/* Booking details & actions */}
       <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
         <div>
-          {/* Top bar: booking reference, booked date, and status badge */}
+          {/* Top bar: booking ID, booked date, and status badge */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
               <span className="inline-flex items-center gap-1 font-semibold text-text">
@@ -128,7 +124,7 @@ function BookingCard({ booking, onCancelRequest }) {
           </dl>
         </div>
 
-        {/* Footer: total amount + action buttons */}
+        {/* Footer: original stored booking amount + action buttons */}
         <div className="mt-6 flex flex-col gap-4 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <span className="block text-xs text-muted">Total Amount</span>

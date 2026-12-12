@@ -1,5 +1,13 @@
-import { useState } from 'react';
-import { Ban, CalendarClock, History, Ticket } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import {
+  AlertCircle,
+  Ban,
+  CalendarClock,
+  History,
+  Loader2,
+  RefreshCw,
+  Ticket,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import BookingCard from '../components/bookings/BookingCard';
 import BookingFilters from '../components/bookings/BookingFilters';
@@ -7,14 +15,16 @@ import CancelBookingModal from '../components/bookings/CancelBookingModal';
 import Footer from '../components/layout/Footer';
 import Navbar from '../components/layout/Navbar';
 import Button from '../components/ui/Button';
-import { initialMockBookings } from '../data/mockBookings';
+import { getApiErrorMessage } from '../services/api';
+import { cancelBooking, getMyBookings } from '../services/bookingService';
 import { isEventPast } from '../utils/eventHelpers';
 
 const EMPTY_STATE_CONTENT = {
   all: {
     icon: Ticket,
     title: "You haven't booked any events yet.",
-    description: 'Explore upcoming conferences, workshops, and live shows to book your first ticket.',
+    description:
+      'Explore upcoming conferences, workshops, and live shows to book your first ticket.',
     showExploreButton: true,
   },
   upcoming: {
@@ -37,18 +47,62 @@ const EMPTY_STATE_CONTENT = {
   },
 };
 
-// User My Bookings page using Stage 1 mock data (backend booking history & cancel APIs connect in Stage 2)
+// User My Bookings page integrated with GET /api/bookings/me and POST /api/bookings/:id/cancel
 function MyBookingsPage() {
-  const [bookings, setBookings] = useState(() => initialMockBookings);
+  const [bookings, setBookings] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [reloadCount, setReloadCount] = useState(0);
+
   const [selectedFilter, setSelectedFilter] = useState('all');
   const [bookingToCancel, setBookingToCancel] = useState(null);
+  const [isCancelling, setIsCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState('');
 
-  // Keep most recently created bookings first (matching backend sort({ bookedAt: -1 }))
+  useEffect(() => {
+    let isCancelled = false;
+
+    const loadBookings = async () => {
+      try {
+        const data = await getMyBookings();
+        if (!isCancelled) {
+          setBookings(data);
+          setErrorMessage('');
+        }
+      } catch (error) {
+        if (!isCancelled) {
+          setErrorMessage(
+            getApiErrorMessage(
+              error,
+              'Unable to load your bookings right now. Please try again.',
+            ),
+          );
+        }
+      } finally {
+        if (!isCancelled) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    loadBookings();
+    return () => {
+      isCancelled = true;
+    };
+  }, [reloadCount]);
+
+  const handleRetry = () => {
+    setIsLoading(true);
+    setErrorMessage('');
+    setReloadCount((prev) => prev + 1);
+  };
+
+  // Ensure bookings are sorted newest-first by bookedAt
   const sortedBookings = [...bookings].sort(
     (a, b) => new Date(b.bookedAt).getTime() - new Date(a.bookedAt).getTime(),
   );
 
-  // Derive tab counts directly from booking state
+  // Derive tab counts directly from backend bookings
   const counts = {
     all: sortedBookings.length,
     upcoming: sortedBookings.filter(
@@ -66,7 +120,7 @@ function MyBookingsPage() {
     cancelled: sortedBookings.filter((item) => item.status === 'cancelled').length,
   };
 
-  // Derive filtered bookings directly from selectedFilter
+  // Derive filtered list directly from selectedFilter
   const filteredBookings = sortedBookings.filter((booking) => {
     if (selectedFilter === 'cancelled') {
       return booking.status === 'cancelled';
@@ -88,16 +142,49 @@ function MyBookingsPage() {
     return true;
   });
 
-  const handleConfirmCancel = (targetBooking) => {
-    setBookings((prev) =>
-      prev.map((item) =>
-        item._id === targetBooking._id
-          ? { ...item, status: 'cancelled' }
-          : item,
-      ),
-    );
+  const handleOpenCancelModal = (booking) => {
+    setCancelError('');
+    setBookingToCancel(booking);
+  };
+
+  const handleCloseCancelModal = () => {
+    if (isCancelling) return;
+    setCancelError('');
     setBookingToCancel(null);
-    toast.success(`Booking ${targetBooking._id} cancelled (preview)`);
+  };
+
+  const handleConfirmCancel = async (targetBooking) => {
+    if (isCancelling) return;
+
+    setIsCancelling(true);
+    setCancelError('');
+
+    try {
+      const data = await cancelBooking(targetBooking._id);
+      const updatedBookings = await getMyBookings();
+      setBookings(updatedBookings);
+      setBookingToCancel(null);
+      toast.success(data.message || 'Booking cancelled successfully');
+    } catch (error) {
+      const message = getApiErrorMessage(
+        error,
+        'Unable to cancel this booking. Please try again.',
+      );
+      setCancelError(message);
+      toast.error(message);
+
+      // Sync booking list if backend state changed (e.g., already cancelled or event started)
+      if (error?.response?.status === 400 || error?.response?.status === 404) {
+        try {
+          const refreshed = await getMyBookings();
+          setBookings(refreshed);
+        } catch {
+          // Keep current list if refresh fails
+        }
+      }
+    } finally {
+      setIsCancelling(false);
+    }
   };
 
   const emptyState = EMPTY_STATE_CONTENT[selectedFilter] || EMPTY_STATE_CONTENT.all;
@@ -128,14 +215,42 @@ function MyBookingsPage() {
             />
           </div>
 
-          {/* Booking list or filter-specific empty state */}
-          {filteredBookings.length > 0 ? (
+          {/* Loading, error, booking list, or empty state */}
+          {isLoading ? (
+            <div className="mt-8 flex flex-col items-center justify-center rounded-card border border-border bg-surface px-6 py-16 text-center shadow-card">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden="true" />
+              <p className="mt-3 text-sm font-medium text-muted">
+                Loading your bookings...
+              </p>
+            </div>
+          ) : errorMessage ? (
+            <div
+              role="alert"
+              className="mt-8 rounded-card border border-error/30 bg-surface px-6 py-12 text-center shadow-card"
+            >
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-error/10 text-error">
+                <AlertCircle className="h-6 w-6" aria-hidden="true" />
+              </div>
+              <h2 className="mt-4 text-lg font-semibold text-text">
+                Could Not Load Bookings
+              </h2>
+              <p className="mx-auto mt-2 max-w-md text-sm text-muted">
+                {errorMessage}
+              </p>
+              <div className="mt-6">
+                <Button type="button" variant="primary" onClick={handleRetry}>
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                  <span>Try Again</span>
+                </Button>
+              </div>
+            </div>
+          ) : filteredBookings.length > 0 ? (
             <div className="mt-6 space-y-5">
               {filteredBookings.map((booking) => (
                 <BookingCard
                   key={booking._id}
                   booking={booking}
-                  onCancelRequest={(selected) => setBookingToCancel(selected)}
+                  onCancelRequest={handleOpenCancelModal}
                 />
               ))}
             </div>
@@ -166,8 +281,10 @@ function MyBookingsPage() {
 
       <CancelBookingModal
         isOpen={Boolean(bookingToCancel)}
-        onClose={() => setBookingToCancel(null)}
+        onClose={handleCloseCancelModal}
         booking={bookingToCancel}
+        isCancelling={isCancelling}
+        errorMessage={cancelError}
         onConfirmCancel={handleConfirmCancel}
       />
     </div>
