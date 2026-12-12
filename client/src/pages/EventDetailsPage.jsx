@@ -151,7 +151,7 @@ function EventDetailsPage() {
             <p className="mt-2 text-sm leading-relaxed text-muted sm:text-base">
               {isInvalidId
                 ? 'The event identifier in the URL is not valid.'
-                : 'This event could not be found, may have been removed, or has already started.'}
+                : 'This event could not be found or may have been removed.'}
             </p>
             <div className="mt-6">
               <Button to="/events" variant="primary">

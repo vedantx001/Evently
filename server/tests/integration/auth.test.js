@@ -85,7 +85,11 @@ describe('Auth API Integration Tests', () => {
       );
       expect(res.body.user.password).toBeUndefined();
 
-      const storedUser = await User.findById(res.body.user._id);
+      const defaultUser = await User.findById(res.body.user._id);
+      expect(defaultUser).not.toBeNull();
+      expect(defaultUser.password).toBeUndefined();
+
+      const storedUser = await User.findById(res.body.user._id).select('+password');
       expect(storedUser).not.toBeNull();
       expect(storedUser.email).toBe('alice.johnson@example.com');
       expect(storedUser.role).toBe('user');
@@ -175,6 +179,19 @@ describe('Auth API Integration Tests', () => {
 
       // Assert
       expect(res.status).toBe(400);
+    });
+
+    it('returns HTTP 400 when name or email exceeds maximum allowed length', async () => {
+      const longNameRes = await request(app)
+        .post('/api/auth/register')
+        .send(createValidRegisterPayload({ name: 'A'.repeat(101) }));
+
+      const longEmailRes = await request(app)
+        .post('/api/auth/register')
+        .send(createValidRegisterPayload({ email: `${'a'.repeat(245)}@example.com` }));
+
+      expect(longNameRes.status).toBe(400);
+      expect(longEmailRes.status).toBe(400);
     });
 
     it('ignores role "admin" in public registration and creates a regular "user"', async () => {

@@ -1,20 +1,20 @@
 @baseUrl = http://localhost:5000
 
-# Replace these dummy credentials with your local seeded admin / registered test users
+# Replace these placeholders with your local seeded admin / registered test users
 # (or configure REST Client environment variables in VS Code settings).
-@adminEmail = dummy
-@adminPassword = dummy
-@userOneEmail = alice.dev@example.com
-@userOnePassword = Password123!
-@userTwoEmail = peter.dev@example.com
-@userTwoPassword = Password123!
+@adminEmail = <ADMIN_EMAIL>
+@adminPassword = <ADMIN_PASSWORD>
+@userOneEmail = user1.dev@example.com
+@userOnePassword = <USER_ONE_PASSWORD>
+@userTwoEmail = user2.dev@example.com
+@userTwoPassword = <USER_TWO_PASSWORD>
 
 # Reusable variables populated automatically from named setup & booking responses.
-@adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI2YjFiODFjM2MzYWRmODhlY2ZlYzc2ZTQiLCJyb2xlIjoiYWRtaW4iLCJpYXQiOjE3OTY5OTU4ODksImV4cCI6MTc5NzA4MjI4OX0.79rSz9acLoAilfujCyM9VFo3J8rw7j-js_3AJQ6j4X8
-@userOneToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI2YjFiODA1OWQ1N2NjNDBmYWE0ZTc5YjkiLCJyb2xlIjoidXNlciIsImlhdCI6MTc5Njk5NTkwOSwiZXhwIjoxNzk3MDgyMzA5fQ.IRWedpbMgnqMrQQDpFiVUlpe4Ix_fbsur7kgR1jJ9oc
-@userTwoToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI2YjFiZmIxMDY0YmUwNjI4YWJhMTg3YmUiLCJyb2xlIjoidXNlciIsImlhdCI6MTc5Njk5NTkyNiwiZXhwIjoxNzk3MDgyMzI2fQ.8b7eTWD3HfN0FHX1gwdJ02uecsSPc2T1SwxFvxXnj40
-@eventId = 6b1bfbe164be0628aba187bf
-@bookingId = 6b1bfc1164be0628aba187c0
+@adminToken = {{adminLogin.response.body.token}}
+@userOneToken = {{userOneLogin.response.body.token}}
+@userTwoToken = {{userTwoLogin.response.body.token}}
+@eventId = {{createUpcomingEvent.response.body.event._id}}
+@bookingId = {{bookTicketsSuccess.response.body.booking._id}}
 @pastEventId = {{createPastEvent.response.body.event._id}}
 @lateCancelEventId = {{createLateCancelEvent.response.body.event._id}}
 @lateCancelBookingId = {{bookLateCancelEvent.response.body.booking._id}}

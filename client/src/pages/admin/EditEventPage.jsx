@@ -73,9 +73,11 @@ function EditEventPage() {
 
     setIsSubmitting(true);
     setSubmitError('');
+    let detailsSaved = false;
 
     try {
       const updated = await updateEvent(event._id, payload);
+      detailsSaved = true;
       if (updated?.event) {
         setEvent(updated.event);
       }
@@ -90,10 +92,13 @@ function EditEventPage() {
       toast.success(updated?.message || 'Event updated successfully');
       navigate('/admin/events');
     } catch (error) {
-      const message = getApiErrorMessage(
+      const baseMessage = getApiErrorMessage(
         error,
         'Unable to update event. Please check your inputs and try again.',
       );
+      const message = detailsSaved
+        ? `Event details were saved, but adding ${additionalSeats} additional seat(s) failed: ${baseMessage} You can retry saving to add the seats, or return to Manage Events.`
+        : baseMessage;
       setSubmitError(message);
       toast.error(message);
     } finally {
@@ -159,7 +164,7 @@ function EditEventPage() {
             <p className="mt-2 text-sm text-muted">
               {isInvalidId
                 ? 'The event identifier in the URL is not valid.'
-                : 'This event does not exist, has already started, or was deleted.'}
+                : 'This event does not exist or was deleted.'}
             </p>
             <div className="mt-6">
               <Button to="/admin/events" variant="primary">

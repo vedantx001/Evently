@@ -4,6 +4,7 @@ import {
   addSeats,
   createEvent,
   deleteEvent,
+  getEventById,
   getEvents,
   searchEvents,
   updateEvent,
@@ -15,6 +16,7 @@ const router = express.Router();
 router.post('/', protect, adminOnly, createEvent);
 router.get('/', protect, getEvents);
 router.get('/search', protect, searchEvents);
+router.get('/:id', protect, getEventById);
 router.put('/:id', protect, adminOnly, updateEvent);
 router.delete('/:id', protect, adminOnly, deleteEvent);
 router.post('/:id/book', protect, bookEvent);

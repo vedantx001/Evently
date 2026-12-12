@@ -235,6 +235,21 @@ describe('Event Management API Integration Tests', () => {
       expect(res.status).toBe(400);
     });
 
+    it('returns HTTP 400 when string fields exceed maximum allowed length', async () => {
+      const longNameRes = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send(createValidEventData({ eventCode: 'LONG-1', name: 'N'.repeat(151) }));
+
+      const longCodeRes = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send(createValidEventData({ eventCode: 'C'.repeat(51) }));
+
+      expect(longNameRes.status).toBe(400);
+      expect(longCodeRes.status).toBe(400);
+    });
+
     it('returns HTTP 403 when a regular user tries to create an event', async () => {
       // Arrange
       const payload = createValidEventData();
@@ -383,6 +398,51 @@ describe('Event Management API Integration Tests', () => {
       const res = await request(app).get('/api/events');
 
       // Assert
+      expect(res.status).toBe(401);
+    });
+  });
+
+  describe('GET /api/events/:id', () => {
+    it('returns details for both upcoming and past events when authenticated', async () => {
+      const upcomingEvent = await Event.create(
+        createValidEventData({ eventCode: 'DETAIL-UP', dateTime: daysFromNow(5) }),
+      );
+      const pastEvent = await Event.create(
+        createValidEventData({ eventCode: 'DETAIL-PAST', dateTime: daysFromNow(-5) }),
+      );
+
+      const upcomingRes = await request(app)
+        .get(`/api/events/${upcomingEvent._id}`)
+        .set('Authorization', `Bearer ${userToken}`);
+      const pastRes = await request(app)
+        .get(`/api/events/${pastEvent._id}`)
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(upcomingRes.status).toBe(200);
+      expect(upcomingRes.body.event._id).toBe(upcomingEvent._id.toString());
+      expect(upcomingRes.body.event.eventCode).toBe('DETAIL-UP');
+
+      expect(pastRes.status).toBe(200);
+      expect(pastRes.body.event._id).toBe(pastEvent._id.toString());
+      expect(pastRes.body.event.eventCode).toBe('DETAIL-PAST');
+    });
+
+    it('returns HTTP 400 for an invalid event ID and HTTP 404 for nonexistent event', async () => {
+      const invalidRes = await request(app)
+        .get('/api/events/not-an-object-id')
+        .set('Authorization', `Bearer ${userToken}`);
+      const nonexistentId = new mongoose.Types.ObjectId();
+      const missingRes = await request(app)
+        .get(`/api/events/${nonexistentId}`)
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(invalidRes.status).toBe(400);
+      expect(missingRes.status).toBe(404);
+    });
+
+    it('returns HTTP 401 when unauthenticated', async () => {
+      const event = await Event.create(createValidEventData({ eventCode: 'DETAIL-ANON' }));
+      const res = await request(app).get(`/api/events/${event._id}`);
       expect(res.status).toBe(401);
     });
   });

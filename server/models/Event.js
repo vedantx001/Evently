@@ -10,18 +10,21 @@ const eventSchema = new mongoose.Schema(
       trim: true,
       uppercase: true,
       minlength: [1, 'Event code cannot be empty'],
+      maxlength: [50, 'Event code cannot exceed 50 characters'],
     },
     name: {
       type: String,
       required: [true, 'Event name is required'],
       trim: true,
       minlength: [1, 'Event name cannot be empty'],
+      maxlength: [150, 'Event name cannot exceed 150 characters'],
     },
     venue: {
       type: String,
       required: [true, 'Venue is required'],
       trim: true,
       minlength: [1, 'Venue cannot be empty'],
+      maxlength: [250, 'Venue cannot exceed 250 characters'],
     },
     category: {
       type: String,
@@ -29,6 +32,7 @@ const eventSchema = new mongoose.Schema(
       trim: true,
       lowercase: true,
       minlength: [1, 'Category cannot be empty'],
+      maxlength: [50, 'Category cannot exceed 50 characters'],
     },
     dateTime: {
       type: Date,

@@ -1,6 +1,6 @@
 @baseUrl = http://localhost:5000
-@testUserEmail = peter.dev@example.com
-@testUserPassword = Password123!
+@testUserEmail = user.dev@example.com
+@testUserPassword = <USER_PASSWORD>
 
 ### 1. Successful user registration (expects 201)
 POST {{baseUrl}}/api/auth/register
@@ -17,8 +17,8 @@ POST {{baseUrl}}/api/auth/register
 Content-Type: application/json
 
 {
-  "name": "Alice Duplicate",
-  "email": "ALICE.DEV@example.com",
+  "name": "User Duplicate",
+  "email": "USER.DEV@example.com",
   "password": "{{testUserPassword}}"
 }
 
@@ -104,6 +104,6 @@ POST {{baseUrl}}/api/auth/login
 Content-Type: application/json
 
 {
-  "email": "dummy",
-  "password": "dummy"
+  "email": "<ADMIN_EMAIL>",
+  "password": "<ADMIN_PASSWORD>"
 }

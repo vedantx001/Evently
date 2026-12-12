@@ -12,21 +12,7 @@ export async function getEvents() {
   return response.data?.events || [];
 }
 
-// Search upcoming events using supported backend query parameters
-export async function searchEvents(params = {}) {
-  const queryParams = {};
-
-  Object.entries(params).forEach(([key, value]) => {
-    if (value !== undefined && value !== null && String(value).trim() !== '') {
-      queryParams[key] = String(value).trim();
-    }
-  });
-
-  const response = await api.get('/events/search', { params: queryParams });
-  return response.data?.events || [];
-}
-
-// Resolve a single event by ID from GET /api/events (backend has no GET /api/events/:id route)
+// Fetch a single event by ID (supports both upcoming and past events for booking details)
 export async function getEventById(id) {
   if (!isValidObjectId(id)) {
     const error = new Error('Invalid event ID');
@@ -34,8 +20,15 @@ export async function getEventById(id) {
     throw error;
   }
 
-  const events = await getEvents();
-  return events.find((event) => event._id === id) || null;
+  try {
+    const response = await api.get(`/events/${id}`);
+    return response.data?.event || null;
+  } catch (error) {
+    if (error?.response?.status === 404) {
+      return null;
+    }
+    throw error;
+  }
 }
 
 // Create a new event (admin only)

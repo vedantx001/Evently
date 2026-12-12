@@ -4,6 +4,8 @@ import { generateToken } from '../utils/generateToken.js';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SALT_ROUNDS = 10;
+const MAX_NAME_LENGTH = 100;
+const MAX_EMAIL_LENGTH = 254;
 const MIN_PASSWORD_LENGTH = 8;
 // Bcrypt silently ignores bytes after byte 72, so we reject longer passwords explicitly.
 const MAX_BCRYPT_BYTES = 72;
@@ -27,6 +29,10 @@ const validateAndNormalizeEmail = (email) => {
   }
 
   const normalizedEmail = email.trim().toLowerCase();
+  if (normalizedEmail.length > MAX_EMAIL_LENGTH) {
+    return { error: `Email cannot exceed ${MAX_EMAIL_LENGTH} characters` };
+  }
+
   if (!EMAIL_REGEX.test(normalizedEmail)) {
     return { error: 'Please provide a valid email address' };
   }
@@ -40,6 +46,13 @@ export const registerUser = async (req, res) => {
 
     if (typeof name !== 'string' || !name.trim()) {
       return res.status(400).json({ message: 'Name is required' });
+    }
+
+    const trimmedName = name.trim();
+    if (trimmedName.length > MAX_NAME_LENGTH) {
+      return res.status(400).json({
+        message: `Name cannot exceed ${MAX_NAME_LENGTH} characters`,
+      });
     }
 
     const emailCheck = validateAndNormalizeEmail(email);
@@ -63,7 +76,6 @@ export const registerUser = async (req, res) => {
       });
     }
 
-    const trimmedName = name.trim();
     const { normalizedEmail } = emailCheck;
 
     const existingUser = await User.findOne({ email: normalizedEmail });

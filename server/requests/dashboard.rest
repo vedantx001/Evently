@@ -1,15 +1,15 @@
 @baseUrl = http://localhost:5000
 
-# Replace dummy credentials with your local seeded admin credentials from server/.env
+# Replace placeholders with your local seeded admin credentials from server/.env
 # (or configure REST Client environment variables in VS Code settings).
-@adminEmail = admin@evently.local
-@adminPassword = Vedant1234
-@userEmail = alice.dev@example.com
-@userPassword = Password123!
+@adminEmail = <ADMIN_EMAIL>
+@adminPassword = <ADMIN_PASSWORD>
+@userEmail = user.dev@example.com
+@userPassword = <USER_PASSWORD>
 
 # Reusable tokens and IDs populated automatically from named requests below.
-@adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI2YjFiODFjM2MzYWRmODhlY2ZlYzc2ZTQiLCJyb2xlIjoiYWRtaW4iLCJpYXQiOjE3OTcwNTMwNzUsImV4cCI6MTc5NzEzOTQ3NX0.D7srQhV44BZzcmXynDCCCuUVdrbYl_fzFv3fq04l9ik
-@userToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI2YjFiODA1OWQ1N2NjNDBmYWE0ZTc5YjkiLCJyb2xlIjoidXNlciIsImlhdCI6MTc5NzA1MzA4OCwiZXhwIjoxNzk3MTM5NDg4fQ.q59Omx7rm_zPLh4VjE7Jd7OZLvJfyXs-8cZCDOF8GF4
+@adminToken = {{adminLogin.response.body.token}}
+@userToken = {{userLogin.response.body.token}}
 @eventId = {{createDashboardEvent.response.body.event._id}}
 @bookingId = {{bookDashboardEvent.response.body.booking._id}}
 

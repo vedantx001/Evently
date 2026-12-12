@@ -3,6 +3,11 @@ import Booking from '../models/Booking.js';
 import Event from '../models/Event.js';
 
 const DATE_ONLY_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+const MAX_EVENT_CODE_LENGTH = 50;
+const MAX_EVENT_NAME_LENGTH = 150;
+const MAX_EVENT_VENUE_LENGTH = 250;
+const MAX_EVENT_CATEGORY_LENGTH = 50;
+const MAX_SEARCH_PARAM_LENGTH = 100;
 
 /**
  * Escapes special regular expression characters so user search input
@@ -11,14 +16,19 @@ const DATE_ONLY_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
- * Validates that a value is a non-empty string and returns its trimmed value.
+ * Validates that a value is a non-empty string within maxLength and returns its trimmed value.
  */
-const validateRequiredString = (value, fieldName) => {
+const validateRequiredString = (value, fieldName, maxLength) => {
   if (typeof value !== 'string' || !value.trim()) {
     return { error: `${fieldName} is required` };
   }
 
-  return { value: value.trim() };
+  const trimmed = value.trim();
+  if (maxLength && trimmed.length > maxLength) {
+    return { error: `${fieldName} cannot exceed ${maxLength} characters` };
+  }
+
+  return { value: trimmed };
 };
 
 /**
@@ -98,6 +108,10 @@ const parseRegexSearchParam = (rawValue, paramName) => {
     return { regexFilter: null };
   }
 
+  if (trimmed.length > MAX_SEARCH_PARAM_LENGTH) {
+    return { error: `${paramName} query parameter cannot exceed ${MAX_SEARCH_PARAM_LENGTH} characters` };
+  }
+
   return { regexFilter: { $regex: escapeRegex(trimmed), $options: 'i' } };
 };
 
@@ -110,7 +124,7 @@ const validateAndNormalizeEventInput = (body, { requireAll }) => {
   const data = {};
 
   if (requireAll || body.eventCode !== undefined) {
-    const codeCheck = validateRequiredString(body.eventCode, 'Event code');
+    const codeCheck = validateRequiredString(body.eventCode, 'Event code', MAX_EVENT_CODE_LENGTH);
     if (codeCheck.error) {
       return { error: codeCheck.error };
     }
@@ -119,7 +133,7 @@ const validateAndNormalizeEventInput = (body, { requireAll }) => {
   }
 
   if (requireAll || body.name !== undefined) {
-    const nameCheck = validateRequiredString(body.name, 'Event name');
+    const nameCheck = validateRequiredString(body.name, 'Event name', MAX_EVENT_NAME_LENGTH);
     if (nameCheck.error) {
       return { error: nameCheck.error };
     }
@@ -127,7 +141,7 @@ const validateAndNormalizeEventInput = (body, { requireAll }) => {
   }
 
   if (requireAll || body.venue !== undefined) {
-    const venueCheck = validateRequiredString(body.venue, 'Venue');
+    const venueCheck = validateRequiredString(body.venue, 'Venue', MAX_EVENT_VENUE_LENGTH);
     if (venueCheck.error) {
       return { error: venueCheck.error };
     }
@@ -135,7 +149,7 @@ const validateAndNormalizeEventInput = (body, { requireAll }) => {
   }
 
   if (requireAll || body.category !== undefined) {
-    const categoryCheck = validateRequiredString(body.category, 'Category');
+    const categoryCheck = validateRequiredString(body.category, 'Category', MAX_EVENT_CATEGORY_LENGTH);
     if (categoryCheck.error) {
       return { error: categoryCheck.error };
     }
@@ -223,6 +237,25 @@ export const getEvents = async (_req, res) => {
   }
 };
 
+export const getEventById = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: 'Invalid event ID' });
+    }
+
+    const event = await Event.findById(id);
+    if (!event) {
+      return res.status(404).json({ message: 'Event not found' });
+    }
+
+    return res.status(200).json({ event });
+  } catch {
+    return res.status(500).json({ message: 'Server error while fetching event' });
+  }
+};
+
 export const searchEvents = async (req, res) => {
   try {
     const { name, venue, category, startDate, endDate, minPrice, maxPrice } = req.query;
@@ -252,6 +285,11 @@ export const searchEvents = async (req, res) => {
     if (category !== undefined) {
       if (typeof category !== 'string') {
         return res.status(400).json({ message: 'Invalid category query parameter' });
+      }
+      if (category.trim().length > MAX_SEARCH_PARAM_LENGTH) {
+        return res.status(400).json({
+          message: `category query parameter cannot exceed ${MAX_SEARCH_PARAM_LENGTH} characters`,
+        });
       }
       if (category.trim()) {
         // Event schema normalizes category to trimmed lowercase, so match the normalized value exactly.

@@ -1,15 +1,15 @@
 @baseUrl = http://localhost:5000
 
-# Replace placeholder credentials with your local seeded admin / registered user
+# Replace placeholders with your local seeded admin / registered user
 # (or configure REST Client environment variables in VS Code settings).
-@adminEmail = dummy
-@adminPassword = dummy
-@userEmail = alice.dev@example.com
-@userPassword = Password123!
+@adminEmail = <ADMIN_EMAIL>
+@adminPassword = <ADMIN_PASSWORD>
+@userEmail = user.dev@example.com
+@userPassword = <USER_PASSWORD>
 
-@adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI2YjFiODFjM2MzYWRmODhlY2ZlYzc2ZTQiLCJyb2xlIjoiYWRtaW4iLCJpYXQiOjE3OTY5NzA3NzQsImV4cCI6MTc5NzA1NzE3NH0.rHwsPlQmzW7ialUgIyVvwN03Rgs5qlP8TfZGbLqgFDA
-@userToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI2YjFiODA1OWQ1N2NjNDBmYWE0ZTc5YjkiLCJyb2xlIjoidXNlciIsImlhdCI6MTc5Njk3MDgwNywiZXhwIjoxNzk3MDU3MjA3fQ.eCBSsznzqrtNZIoxRKgdK0nAu-VcakNfAq4B1ZeWAO0
-@eventId = 6b1b994d2f8b8be24167326d
+@adminToken = {{adminLogin.response.body.token}}
+@userToken = {{userLogin.response.body.token}}
+@eventId = {{createEvent.response.body.event._id}}
 
 # ==============================================================================
 # 1. AUTHENTICATION SETUP

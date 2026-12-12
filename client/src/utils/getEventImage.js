@@ -1,8 +1,8 @@
-import artsImg from '../assets/images/arts-image.png';
-import businessImg from '../assets/images/business-image.png';
+import artsImg from '../assets/images/arts-image.jpg';
+import businessImg from '../assets/images/business-image.jpg';
 import designWorkshopImg from '../assets/images/design-workshop.jpg';
 import musicFestivalImg from '../assets/images/music-festival.jpg';
-import sportsImg from '../assets/images/sports-image.png';
+import sportsImg from '../assets/images/sports-image.jpg';
 import techSummitImg from '../assets/images/tech-summit.jpg';
 
 // Fallback image used when an event category is missing or unrecognized

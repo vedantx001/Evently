@@ -4,7 +4,11 @@ export const TOKEN_STORAGE_KEY = 'evently_token';
 export const USER_STORAGE_KEY = 'evently_user';
 export const AUTH_EXPIRED_EVENT = 'evently:auth-expired';
 
-const rawBaseUrl = import.meta.env.VITE_API_URL?.trim() || 'http://localhost:5000/api';
+const envApiUrl = import.meta.env.VITE_API_URL?.trim();
+if (import.meta.env.PROD && !envApiUrl) {
+  throw new Error('VITE_API_URL environment variable is required in production.');
+}
+const rawBaseUrl = envApiUrl || 'http://localhost:5000/api';
 const API_BASE_URL = rawBaseUrl.replace(/\/+$/, '');
 
 // Centralized Axios client configured with the backend base URL
