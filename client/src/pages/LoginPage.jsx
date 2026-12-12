@@ -78,7 +78,11 @@ function LoginPage() {
       });
 
       toast.success(data.message || 'Login successful');
-      const destination = data.user?.role === 'admin' ? '/admin' : '/events';
+      const fromPath = location.state?.from?.pathname;
+      const defaultDestination = data.user?.role === 'admin' ? '/admin' : '/events';
+      const canReturnToFrom =
+        fromPath && (data.user?.role === 'admin' || !fromPath.startsWith('/admin'));
+      const destination = canReturnToFrom ? fromPath : defaultDestination;
       navigate(destination, { replace: true });
     } catch (error) {
       setApiError(getApiErrorMessage(error, 'Invalid email or password'));
