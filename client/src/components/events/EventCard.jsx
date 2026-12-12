@@ -1,14 +1,13 @@
 import { ArrowRight, Calendar, Clock, MapPin, Ticket } from 'lucide-react';
 import {
-  DEFAULT_COVER_IMAGE,
   formatCategoryLabel,
   formatEventDate,
   formatEventTime,
   formatPriceINR,
-  getEventCoverImage,
   isEventPast,
   isEventSoldOut,
 } from '../../utils/eventHelpers';
+import { DEFAULT_EVENT_IMAGE, getEventImage } from '../../utils/getEventImage';
 import Button from '../ui/Button';
 
 // Reusable event card supporting static landing showcase items (`compact`) and Explore Events (`variant="explore"`)
@@ -22,7 +21,9 @@ function EventCard({ event, compact = false, variant = 'default' }) {
   const dateLabel = event.dateTime ? formatEventDate(event.dateTime) : event.date;
   const timeLabel = event.dateTime ? formatEventTime(event.dateTime) : event.time;
   const categoryLabel = formatCategoryLabel(event.category);
-  const cover = getEventCoverImage(event);
+  const imageSrc = getEventImage(event?.category);
+  const imageAlt =
+    event?.imageAlt || (title ? `${title} (${categoryLabel} event)` : `${categoryLabel} event`);
   const hasSeatsField = typeof event.seatsAvailable === 'number';
   const isPast = event.dateTime ? isEventPast(event.dateTime) : false;
   const isSoldOut = hasSeatsField && isEventSoldOut(event.seatsAvailable);
@@ -45,10 +46,10 @@ function EventCard({ event, compact = false, variant = 'default' }) {
         }`}
       >
         <img
-          src={cover.image}
-          alt={cover.imageAlt}
+          src={imageSrc}
+          alt={imageAlt}
           onError={(e) => {
-            e.currentTarget.src = DEFAULT_COVER_IMAGE.image;
+            e.currentTarget.src = DEFAULT_EVENT_IMAGE;
           }}
           className={`h-full w-full object-cover ${
             useEnhancedCard

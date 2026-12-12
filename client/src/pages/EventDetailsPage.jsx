@@ -19,13 +19,12 @@ import Button from '../components/ui/Button';
 import { getApiErrorMessage } from '../services/api';
 import { getEventById } from '../services/eventService';
 import {
-  DEFAULT_COVER_IMAGE,
   formatCategoryLabel,
   formatEventDate,
   formatEventTime,
-  getEventCoverImage,
   getEventStatus,
 } from '../utils/eventHelpers';
+import { DEFAULT_EVENT_IMAGE, getEventImage } from '../utils/getEventImage';
 
 // Event Details page displaying real backend event info and booking panel
 function EventDetailsPage() {
@@ -167,9 +166,9 @@ function EventDetailsPage() {
     );
   }
 
-  const cover = getEventCoverImage(event);
   const status = getEventStatus(event);
   const categoryLabel = formatCategoryLabel(event.category);
+  const imageSrc = getEventImage(event.category);
   const dateLabel = formatEventDate(event.dateTime);
   const timeLabel = formatEventTime(event.dateTime);
 
@@ -222,10 +221,10 @@ function EventDetailsPage() {
               <div className="overflow-hidden rounded-card border border-border bg-surface p-1.5 shadow-card">
                 <div className="aspect-[16/10] w-full overflow-hidden rounded-[8px] bg-background xl:aspect-[4/3]">
                   <img
-                    src={cover.image}
-                    alt={cover.imageAlt}
+                    src={imageSrc}
+                    alt={`${event.name} (${categoryLabel} event)`}
                     onError={(e) => {
-                      e.currentTarget.src = DEFAULT_COVER_IMAGE.image;
+                      e.currentTarget.src = DEFAULT_EVENT_IMAGE;
                     }}
                     className="h-full w-full object-cover"
                   />

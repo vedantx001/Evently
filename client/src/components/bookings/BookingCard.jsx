@@ -8,21 +8,23 @@ import {
 } from 'lucide-react';
 import { isValidObjectId } from '../../services/eventService';
 import {
-  DEFAULT_COVER_IMAGE,
   formatCategoryLabel,
   formatCurrencyINR,
   formatEventDate,
   formatEventTime,
-  getEventCoverImage,
   isEventPast,
 } from '../../utils/eventHelpers';
+import { DEFAULT_EVENT_IMAGE, getEventImage } from '../../utils/getEventImage';
 import Button from '../ui/Button';
 
 // Compact horizontal desktop / stacked mobile booking card displaying authoritative backend booking data
 function BookingCard({ booking, onCancelRequest }) {
   const event = booking.event;
   const hasEvent = Boolean(event);
-  const cover = getEventCoverImage(event);
+  const imageSrc = getEventImage(event?.category);
+  const imageAlt = hasEvent
+    ? `${event.name} (${formatCategoryLabel(event.category)} event)`
+    : 'Event cover image';
   const isCancelled = booking.status === 'cancelled';
   const isPast = hasEvent ? isEventPast(event.dateTime) : false;
 
@@ -38,10 +40,10 @@ function BookingCard({ booking, onCancelRequest }) {
       {/* Compact event cover image */}
       <div className="relative aspect-video w-full shrink-0 bg-background md:aspect-auto md:w-44 lg:w-48">
         <img
-          src={cover.image}
-          alt={cover.imageAlt}
+          src={imageSrc}
+          alt={imageAlt}
           onError={(e) => {
-            e.currentTarget.src = DEFAULT_COVER_IMAGE.image;
+            e.currentTarget.src = DEFAULT_EVENT_IMAGE;
           }}
           className={`h-full w-full object-cover ${isCancelled || isPast ? 'opacity-75' : ''}`}
         />
