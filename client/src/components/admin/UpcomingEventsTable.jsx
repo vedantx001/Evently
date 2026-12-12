@@ -7,19 +7,7 @@ import {
 } from '../../utils/eventHelpers';
 import Button from '../ui/Button';
 
-// Compute safe seat totals and clamped occupancy percentage for an event row
-function getOccupancyDetails(event) {
-  const totalCapacity = Math.max(0, Number(event?.totalCapacity) || 0);
-  const bookedSeats = Math.max(0, Number(event?.bookedSeats) || 0);
-  const percent =
-    totalCapacity > 0
-      ? Math.min(100, Math.round((bookedSeats / totalCapacity) * 100))
-      : 0;
-
-  return { bookedSeats, totalCapacity, percent };
-}
-
-// Read-only overview table showing the next five upcoming events and seat occupancy
+// Read-only overview table showing the next five upcoming events from the backend
 function UpcomingEventsTable({ events = [] }) {
   return (
     <section
@@ -82,19 +70,15 @@ function UpcomingEventsTable({ events = [] }) {
                 <th scope="col" className="px-5 py-3.5">
                   Location
                 </th>
-                <th scope="col" className="px-5 py-3.5 whitespace-nowrap">
-                  Booked / Capacity
-                </th>
-                <th scope="col" className="px-5 py-3.5 whitespace-nowrap">
-                  Occupancy
+                <th scope="col" className="px-5 py-3.5 text-right whitespace-nowrap">
+                  Seats Available
                 </th>
               </tr>
             </thead>
 
             <tbody className="divide-y divide-border bg-surface">
               {events.map((event) => {
-                const { bookedSeats, totalCapacity, percent } =
-                  getOccupancyDetails(event);
+                const seatsAvailable = Math.max(0, Number(event?.seatsAvailable) || 0);
 
                 return (
                   <tr
@@ -125,30 +109,19 @@ function UpcomingEventsTable({ events = [] }) {
                       </p>
                     </td>
 
-                    <td className="px-5 py-4 whitespace-nowrap">
-                      <span className="font-semibold text-text">{bookedSeats}</span>
-                      <span className="text-muted"> / {totalCapacity}</span>
-                    </td>
-
-                    <td className="px-5 py-4 whitespace-nowrap">
-                      <div className="flex min-w-36 items-center gap-3">
-                        <div
-                          role="progressbar"
-                          aria-label={`${event.name} booking occupancy`}
-                          aria-valuenow={percent}
-                          aria-valuemin={0}
-                          aria-valuemax={100}
-                          className="h-2 w-full overflow-hidden rounded-full bg-border"
-                        >
-                          <div
-                            className="h-full rounded-full bg-primary transition-all duration-300"
-                            style={{ width: `${percent}%` }}
-                          />
-                        </div>
-                        <span className="w-10 text-right text-xs font-semibold text-muted">
-                          {percent}%
+                    <td className="px-5 py-4 text-right whitespace-nowrap">
+                      {seatsAvailable === 0 ? (
+                        <span className="inline-flex rounded-full bg-error/10 px-2.5 py-1 text-xs font-semibold text-error">
+                          Sold Out
                         </span>
-                      </div>
+                      ) : (
+                        <p className="font-medium text-text">
+                          {seatsAvailable}{' '}
+                          <span className="text-xs font-normal text-muted">
+                            available
+                          </span>
+                        </p>
+                      )}
                     </td>
                   </tr>
                 );

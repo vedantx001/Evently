@@ -1,76 +1,124 @@
+import { useEffect, useState } from 'react';
 import {
+  AlertCircle,
   CalendarCheck,
   CalendarClock,
   CalendarDays,
   IndianRupee,
+  Loader2,
+  RefreshCw,
   Ticket,
   Users,
 } from 'lucide-react';
 import StatCard from '../../components/admin/StatCard';
 import UpcomingEventsTable from '../../components/admin/UpcomingEventsTable';
 import AdminLayout from '../../components/layout/AdminLayout';
-import {
-  mockDashboardStats,
-  mockUpcomingEvents,
-} from '../../data/mockDashboard';
+import Button from '../../components/ui/Button';
 import { useAuth } from '../../hooks/useAuth';
+import { getApiErrorMessage } from '../../services/api';
+import { getAdminDashboard } from '../../services/dashboardService';
 import { formatCurrencyINR } from '../../utils/eventHelpers';
 
-// Admin Dashboard page displaying platform KPIs and next upcoming events (mock data for Stage 1)
+// Admin Dashboard page integrated with GET /api/admin/dashboard
 function AdminDashboardPage() {
   const { user } = useAuth();
   const adminName = user?.name?.trim() || 'Admin';
 
-  // Map mock statistics into the six dashboard KPI cards
-  const statCards = [
-    {
-      id: 'total-users',
-      label: 'Total Users',
-      value: mockDashboardStats.totalUsers.toLocaleString('en-IN'),
-      icon: Users,
-      tone: 'primary',
-    },
-    {
-      id: 'total-events',
-      label: 'Total Events',
-      value: mockDashboardStats.totalEvents.toLocaleString('en-IN'),
-      icon: CalendarDays,
-      tone: 'secondary',
-    },
-    {
-      id: 'upcoming-events',
-      label: 'Upcoming Events',
-      value: mockDashboardStats.upcomingEvents.toLocaleString('en-IN'),
-      icon: CalendarClock,
-      tone: 'primary',
-    },
-    {
-      id: 'completed-events',
-      label: 'Completed Events',
-      value: mockDashboardStats.completedEvents.toLocaleString('en-IN'),
-      icon: CalendarCheck,
-      tone: 'success',
-    },
-    {
-      id: 'total-seats-booked',
-      label: 'Total Seats Booked',
-      value: mockDashboardStats.totalSeatsBooked.toLocaleString('en-IN'),
-      icon: Ticket,
-      tone: 'warning',
-    },
-    {
-      id: 'total-revenue',
-      label: 'Total Revenue Generated',
-      value: formatCurrencyINR(mockDashboardStats.totalRevenue),
-      icon: IndianRupee,
-      tone: 'success',
-    },
-  ];
+  const [dashboardData, setDashboardData] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [reloadCount, setReloadCount] = useState(0);
 
-  // Sort upcoming events by nearest date and keep only the next five
-  const nextFiveUpcomingEvents = [...mockUpcomingEvents]
-    .sort((a, b) => new Date(a.dateTime).getTime() - new Date(b.dateTime).getTime())
-    .slice(0, 5);
+  // Fetch fresh platform statistics whenever the dashboard opens or retries
+  useEffect(() => {
+    let isCancelled = false;
+
+    const loadDashboard = async () => {
+      try {
+        const data = await getAdminDashboard();
+        if (!isCancelled) {
+          setDashboardData(data);
+          setErrorMessage('');
+        }
+      } catch (error) {
+        if (!isCancelled) {
+          setErrorMessage(
+            getApiErrorMessage(
+              error,
+              'Unable to load dashboard statistics. Please try again.',
+            ),
+          );
+        }
+      } finally {
+        if (!isCancelled) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    loadDashboard();
+    return () => {
+      isCancelled = true;
+    };
+  }, [reloadCount]);
+
+  const handleRetry = () => {
+    setIsLoading(true);
+    setErrorMessage('');
+    setReloadCount((prev) => prev + 1);
+  };
+
+  // Build KPI card definitions only after backend data is loaded
+  const statCards = dashboardData
+    ? [
+        {
+          id: 'total-users',
+          label: 'Total Users',
+          value: (dashboardData.totalUsers ?? 0).toLocaleString('en-IN'),
+          icon: Users,
+          tone: 'primary',
+        },
+        {
+          id: 'total-events',
+          label: 'Total Events',
+          value: (dashboardData.totalEvents ?? 0).toLocaleString('en-IN'),
+          icon: CalendarDays,
+          tone: 'secondary',
+        },
+        {
+          id: 'upcoming-events',
+          label: 'Upcoming Events',
+          value: (dashboardData.upcomingEvents ?? 0).toLocaleString('en-IN'),
+          icon: CalendarClock,
+          tone: 'primary',
+        },
+        {
+          id: 'completed-events',
+          label: 'Completed Events',
+          value: (dashboardData.completedEvents ?? 0).toLocaleString('en-IN'),
+          icon: CalendarCheck,
+          tone: 'success',
+        },
+        {
+          id: 'total-seats-booked',
+          label: 'Total Seats Booked',
+          value: (dashboardData.totalSeatsBooked ?? 0).toLocaleString('en-IN'),
+          icon: Ticket,
+          tone: 'warning',
+        },
+        {
+          id: 'total-revenue',
+          label: 'Total Revenue Generated',
+          value: formatCurrencyINR(dashboardData.totalRevenue ?? 0),
+          icon: IndianRupee,
+          tone: 'success',
+        },
+      ]
+    : [];
+
+  const upcomingEventsList = Array.isArray(dashboardData?.upcomingEventsList)
+    ? dashboardData.upcomingEventsList
+    : [];
 
   return (
     <AdminLayout>
@@ -89,23 +137,56 @@ function AdminDashboardPage() {
           </p>
         </header>
 
-        {/* Responsive KPI grid: 1 col mobile, 2 cols tablet, 3 cols desktop */}
-        <section aria-label="Platform statistics">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
-            {statCards.map((card) => (
-              <StatCard
-                key={card.id}
-                icon={card.icon}
-                label={card.label}
-                value={card.value}
-                tone={card.tone}
-              />
-            ))}
+        {/* Loading, error, or live dashboard content */}
+        {isLoading ? (
+          <div className="flex flex-col items-center justify-center rounded-card border border-border bg-surface px-6 py-16 text-center shadow-card">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden="true" />
+            <p className="mt-3 text-sm font-medium text-muted">
+              Loading dashboard...
+            </p>
           </div>
-        </section>
+        ) : errorMessage ? (
+          <div
+            role="alert"
+            className="rounded-card border border-error/30 bg-surface px-6 py-12 text-center shadow-card"
+          >
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-error/10 text-error">
+              <AlertCircle className="h-6 w-6" aria-hidden="true" />
+            </div>
+            <h2 className="mt-4 text-lg font-semibold text-text">
+              Could Not Load Dashboard
+            </h2>
+            <p className="mx-auto mt-2 max-w-md text-sm text-muted">
+              {errorMessage}
+            </p>
+            <div className="mt-6">
+              <Button type="button" variant="primary" onClick={handleRetry}>
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                <span>Try Again</span>
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* Responsive KPI grid: 1 col mobile, 2 cols tablet, 3 cols desktop */}
+            <section aria-label="Platform statistics">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+                {statCards.map((card) => (
+                  <StatCard
+                    key={card.id}
+                    icon={card.icon}
+                    label={card.label}
+                    value={card.value}
+                    tone={card.tone}
+                  />
+                ))}
+              </div>
+            </section>
 
-        {/* Next five upcoming events overview */}
-        <UpcomingEventsTable events={nextFiveUpcomingEvents} />
+            {/* Next five upcoming events overview */}
+            <UpcomingEventsTable events={upcomingEventsList} />
+          </>
+        )}
       </div>
     </AdminLayout>
   );
