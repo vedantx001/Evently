@@ -1,0 +1,112 @@
+@baseUrl = http://localhost:5000
+
+# Replace dummy credentials with your local seeded admin credentials from server/.env
+# (or configure REST Client environment variables in VS Code settings).
+@adminEmail = admin@evently.local
+@adminPassword = Vedant1234
+@userEmail = alice.dev@example.com
+@userPassword = Password123!
+
+# Reusable tokens and IDs populated automatically from named requests below.
+@adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI2YjFiODFjM2MzYWRmODhlY2ZlYzc2ZTQiLCJyb2xlIjoiYWRtaW4iLCJpYXQiOjE3OTcwNTMwNzUsImV4cCI6MTc5NzEzOTQ3NX0.D7srQhV44BZzcmXynDCCCuUVdrbYl_fzFv3fq04l9ik
+@userToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI2YjFiODA1OWQ1N2NjNDBmYWE0ZTc5YjkiLCJyb2xlIjoidXNlciIsImlhdCI6MTc5NzA1MzA4OCwiZXhwIjoxNzk3MTM5NDg4fQ.q59Omx7rm_zPLh4VjE7Jd7OZLvJfyXs-8cZCDOF8GF4
+@eventId = {{createDashboardEvent.response.body.event._id}}
+@bookingId = {{bookDashboardEvent.response.body.booking._id}}
+
+# ==============================================================================
+# 1. AUTHENTICATION SETUP
+# Run 1.1 and 1.2 first so @adminToken and @userToken are populated.
+# ==============================================================================
+
+### 1.1 Administrator login (expects 200) -> populates @adminToken
+# @name adminLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{adminEmail}}",
+  "password": "{{adminPassword}}"
+}
+
+### 1.2 Regular user login (expects 200) -> populates @userToken
+# @name userLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{userEmail}}",
+  "password": "{{userPassword}}"
+}
+
+# ==============================================================================
+# 2. DASHBOARD ACCESS & AUTHORIZATION (GET /api/admin/dashboard)
+# ==============================================================================
+
+### 2.1 Successful dashboard request with an admin token (expects 200)
+# Returns totalUsers, totalEvents, upcomingEvents, completedEvents,
+# totalSeatsBooked, totalRevenue, and upcomingEventsList (max 5 sorted by date).
+GET {{baseUrl}}/api/admin/dashboard
+Authorization: Bearer {{adminToken}}
+
+### 2.2 Reject dashboard request with a regular user token (expects 403)
+GET {{baseUrl}}/api/admin/dashboard
+Authorization: Bearer {{userToken}}
+
+### 2.3 Reject dashboard request without an authentication token (expects 401)
+GET {{baseUrl}}/api/admin/dashboard
+
+# ==============================================================================
+# 3. DASHBOARD LIFECYCLE VERIFICATION (CREATE -> BOOK -> CANCEL)
+# Run 3.1 through 3.8 in order to observe live statistic updates.
+# ==============================================================================
+
+### 3.1 Capture baseline dashboard statistics (expects 200)
+GET {{baseUrl}}/api/admin/dashboard
+Authorization: Bearer {{adminToken}}
+
+### 3.2 Create a new upcoming event as admin (expects 201) -> populates @eventId
+# @name createDashboardEvent
+POST {{baseUrl}}/api/events
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "eventCode": "EVT-DASH-REST-01",
+  "name": "Dashboard REST Verification Event",
+  "venue": "Evently Test Hall",
+  "category": "technology",
+  "dateTime": "2027-01-05T10:00:00.000Z",
+  "ticketPrice": 250,
+  "seatsAvailable": 20
+}
+
+### 3.3 Verify totalEvents and upcomingEvents increased by 1 (expects 200)
+GET {{baseUrl}}/api/admin/dashboard
+Authorization: Bearer {{adminToken}}
+
+### 3.4 Book 2 tickets as regular user (expects 201) -> populates @bookingId
+# Expected booking totalPrice: 2 * 250 = 500.
+# @name bookDashboardEvent
+POST {{baseUrl}}/api/events/{{eventId}}/book
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "tickets": 2
+}
+
+### 3.5 Verify totalSeatsBooked increased by 2 and totalRevenue increased by 500 (expects 200)
+GET {{baseUrl}}/api/admin/dashboard
+Authorization: Bearer {{adminToken}}
+
+### 3.6 Cancel the booking as regular user (expects 200)
+POST {{baseUrl}}/api/bookings/{{bookingId}}/cancel
+Authorization: Bearer {{userToken}}
+
+### 3.7 Verify totalSeatsBooked decreased by 2 and totalRevenue decreased by 500 (expects 200)
+GET {{baseUrl}}/api/admin/dashboard
+Authorization: Bearer {{adminToken}}
+
+### 3.8 Cleanup: delete the temporary event if no bookings remain (note: 400 if booking record exists)
+DELETE {{baseUrl}}/api/events/{{eventId}}
+Authorization: Bearer {{adminToken}}
