@@ -122,16 +122,16 @@ function AdminDashboardPage() {
 
   return (
     <AdminLayout>
-      <div className="space-y-8">
+      <div className="space-y-6">
         {/* Dashboard header & personalized admin greeting */}
-        <header className="space-y-1.5">
+        <header className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight text-text sm:text-3xl">
             Admin Dashboard
           </h1>
-          <p className="text-base font-medium text-text">
+          <p className="text-sm font-medium text-text sm:text-base">
             Welcome back, {adminName}
           </p>
-          <p className="text-sm text-muted sm:text-base">
+          <p className="text-sm text-muted">
             Overview of Evently platform activity, ticket bookings, and upcoming
             scheduled events.
           </p>
@@ -139,7 +139,7 @@ function AdminDashboardPage() {
 
         {/* Loading, error, or live dashboard content */}
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center rounded-card border border-border bg-surface px-6 py-16 text-center shadow-card">
+          <div className="flex flex-col items-center justify-center rounded-card border border-border bg-surface px-6 py-14 text-center shadow-card">
             <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden="true" />
             <p className="mt-3 text-sm font-medium text-muted">
               Loading dashboard...
@@ -168,16 +168,18 @@ function AdminDashboardPage() {
           </div>
         ) : (
           <>
-            {/* Responsive KPI grid: 1 col mobile, 2 cols tablet, 3 cols desktop */}
+            {/* Responsive 3x2 KPI grid */}
             <section aria-label="Platform statistics">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
-                {statCards.map((card) => (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {statCards.map((card, index) => (
                   <StatCard
                     key={card.id}
                     icon={card.icon}
                     label={card.label}
                     value={card.value}
                     tone={card.tone}
+                    highlighted={card.id === 'total-revenue'}
+                    animationDelayMs={index * 55}
                   />
                 ))}
               </div>

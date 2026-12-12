@@ -39,29 +39,29 @@ function EventTable({ events, onDeleteRequest, hasSearchQuery, onClearSearch }) 
 
   return (
     <div className="overflow-hidden rounded-card border border-border bg-surface shadow-card">
-      <div className="overflow-x-auto">
+      <div className="w-full overflow-x-auto">
         <table className="min-w-full divide-y divide-border text-left text-sm">
-          <thead className="bg-background text-xs font-semibold tracking-wider text-muted uppercase">
+          <thead className="bg-background/80 text-xs font-semibold tracking-wider text-muted uppercase">
             <tr>
-              <th scope="col" className="px-5 py-3.5">
+              <th scope="col" className="px-4 py-3">
                 Event Name
               </th>
-              <th scope="col" className="px-5 py-3.5 whitespace-nowrap">
+              <th scope="col" className="px-4 py-3 whitespace-nowrap">
                 Date
               </th>
-              <th scope="col" className="px-5 py-3.5">
+              <th scope="col" className="px-4 py-3">
                 Location
               </th>
-              <th scope="col" className="px-5 py-3.5 whitespace-nowrap">
+              <th scope="col" className="px-4 py-3 whitespace-nowrap">
                 Price
               </th>
-              <th scope="col" className="px-5 py-3.5 whitespace-nowrap">
+              <th scope="col" className="px-4 py-3 whitespace-nowrap">
                 Seats Available
               </th>
-              <th scope="col" className="px-5 py-3.5 whitespace-nowrap">
+              <th scope="col" className="px-4 py-3 whitespace-nowrap">
                 Status
               </th>
-              <th scope="col" className="px-5 py-3.5 text-right whitespace-nowrap">
+              <th scope="col" className="px-4 py-3 text-right whitespace-nowrap">
                 Actions
               </th>
             </tr>
@@ -74,10 +74,10 @@ function EventTable({ events, onDeleteRequest, hasSearchQuery, onClearSearch }) 
               return (
                 <tr
                   key={event._id}
-                  className="transition-colors duration-150 hover:bg-background/60"
+                  className="transition-colors duration-150 hover:bg-primary-light/20"
                 >
-                  <td className="px-5 py-4">
-                    <div className="min-w-48">
+                  <td className="px-4 py-3">
+                    <div className="min-w-44">
                       <p className="font-semibold text-text">{event.name}</p>
                       <p className="mt-0.5 text-xs text-muted">
                         {event.eventCode} &middot; {formatCategoryLabel(event.category)}
@@ -85,7 +85,7 @@ function EventTable({ events, onDeleteRequest, hasSearchQuery, onClearSearch }) 
                     </div>
                   </td>
 
-                  <td className="px-5 py-4 whitespace-nowrap">
+                  <td className="px-4 py-3 whitespace-nowrap">
                     <p className="font-medium text-text">
                       {formatEventDate(event.dateTime)}
                     </p>
@@ -94,26 +94,26 @@ function EventTable({ events, onDeleteRequest, hasSearchQuery, onClearSearch }) 
                     </p>
                   </td>
 
-                  <td className="px-5 py-4">
+                  <td className="px-4 py-3">
                     <p className="max-w-xs truncate text-muted" title={event.venue}>
                       {event.venue}
                     </p>
                   </td>
 
-                  <td className="px-5 py-4 font-semibold whitespace-nowrap text-text">
+                  <td className="px-4 py-3 font-semibold whitespace-nowrap text-text">
                     {formatPriceINR(event.ticketPrice)}
                   </td>
 
-                  <td className="px-5 py-4 whitespace-nowrap">
+                  <td className="px-4 py-3 whitespace-nowrap">
                     <p className="font-medium text-text">
                       {event.seatsAvailable}{' '}
                       <span className="text-xs font-normal text-muted">available</span>
                     </p>
                   </td>
 
-                  <td className="px-5 py-4 whitespace-nowrap">
+                  <td className="px-4 py-3 whitespace-nowrap">
                     <span
-                      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
+                      className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                         status.key === 'past'
                           ? 'bg-background text-muted'
                           : status.key === 'sold-out'
@@ -125,13 +125,13 @@ function EventTable({ events, onDeleteRequest, hasSearchQuery, onClearSearch }) 
                     </span>
                   </td>
 
-                  <td className="px-5 py-4 text-right whitespace-nowrap">
+                  <td className="px-4 py-3 text-right whitespace-nowrap">
                     <div className="inline-flex items-center justify-end gap-1.5">
                       <Link
                         to={`/events/${event._id}`}
                         aria-label={`View ${event.name}`}
-                        title="View event"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-button border border-border bg-surface text-muted transition-colors duration-200 hover:bg-background hover:text-primary"
+                        title={`View ${event.name}`}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-button border border-border bg-surface text-muted transition-colors duration-200 hover:border-primary/30 hover:bg-primary-light/60 hover:text-primary"
                       >
                         <Eye className="h-4 w-4" aria-hidden="true" />
                       </Link>
@@ -139,8 +139,8 @@ function EventTable({ events, onDeleteRequest, hasSearchQuery, onClearSearch }) 
                       <Link
                         to={`/admin/events/${event._id}/edit`}
                         aria-label={`Edit ${event.name}`}
-                        title="Edit event"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-button border border-border bg-surface text-muted transition-colors duration-200 hover:bg-background hover:text-primary"
+                        title={`Edit ${event.name}`}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-button border border-border bg-surface text-muted transition-colors duration-200 hover:border-primary/30 hover:bg-primary-light/60 hover:text-primary"
                       >
                         <Pencil className="h-4 w-4" aria-hidden="true" />
                       </Link>
@@ -149,7 +149,7 @@ function EventTable({ events, onDeleteRequest, hasSearchQuery, onClearSearch }) 
                         type="button"
                         onClick={() => onDeleteRequest(event)}
                         aria-label={`Delete ${event.name}`}
-                        title="Delete event"
+                        title={`Delete ${event.name}`}
                         className="inline-flex h-8 w-8 items-center justify-center rounded-button border border-border bg-surface text-muted transition-colors duration-200 hover:border-error/30 hover:bg-error/10 hover:text-error"
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />

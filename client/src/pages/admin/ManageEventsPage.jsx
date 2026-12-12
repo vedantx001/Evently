@@ -102,14 +102,14 @@ function ManageEventsPage() {
 
   return (
     <AdminLayout>
-      <div className="space-y-6">
+      <div className="space-y-5">
         {/* Page heading & primary CTA */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-text sm:text-3xl">
               Manage Events
             </h1>
-            <p className="mt-1.5 text-sm text-muted sm:text-base">
+            <p className="mt-1 text-sm text-muted">
               Create, review, update, and remove events in the Evently catalog.
             </p>
           </div>
@@ -120,13 +120,13 @@ function ManageEventsPage() {
           </Button>
         </div>
 
-        {/* Search bar and count */}
-        <div className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4 shadow-card sm:flex-row sm:items-center sm:justify-between">
+        {/* Compact search bar and count */}
+        <div className="flex flex-col gap-2.5 rounded-card border border-border bg-surface p-3 shadow-card sm:flex-row sm:items-center sm:justify-between sm:p-3.5">
           <div className="relative w-full sm:max-w-md">
             <label htmlFor="admin-events-search" className="sr-only">
               Search events by name, code, or location
             </label>
-            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-muted">
+            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted">
               <Search className="h-4 w-4" aria-hidden="true" />
             </div>
             <input
@@ -135,14 +135,14 @@ function ManageEventsPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by name, event code, or location..."
-              className="w-full rounded-button border border-border bg-surface py-2.5 pr-10 pl-10 text-sm text-text placeholder:text-muted transition-colors duration-200 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              className="w-full rounded-button border border-border bg-surface py-2 pr-9 pl-9 text-sm text-text placeholder:text-muted transition-colors duration-200 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
                 aria-label="Clear event search"
-                className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted transition-colors duration-200 hover:text-text"
+                className="absolute inset-y-0 right-0 flex items-center pr-2.5 text-muted transition-colors duration-200 hover:text-text"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -150,7 +150,7 @@ function ManageEventsPage() {
           </div>
 
           {!isLoading && !errorMessage && (
-            <p className="text-sm text-muted">
+            <p className="text-xs text-muted sm:text-sm">
               Showing <span className="font-semibold text-text">{filteredEvents.length}</span>{' '}
               of <span className="font-semibold text-text">{events.length}</span>{' '}
               {events.length === 1 ? 'event' : 'events'}

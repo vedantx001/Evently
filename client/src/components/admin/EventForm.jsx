@@ -164,19 +164,19 @@ function EventForm({
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="rounded-card border border-border bg-surface p-6 shadow-card sm:p-8"
+      className="rounded-card border border-border bg-surface p-5 shadow-card sm:p-6"
     >
       {apiError && (
         <div
           role="alert"
-          className="mb-6 flex items-start gap-2.5 rounded-button border border-error/30 bg-error/10 p-3.5 text-sm text-error"
+          className="mb-5 flex items-start gap-2.5 rounded-button border border-error/30 bg-error/10 p-3.5 text-sm text-error"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{apiError}</span>
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-4">
         {/* Event code */}
         <Input
           label="Event Code"
@@ -374,7 +374,7 @@ function EventForm({
       </div>
 
       {/* Form action buttons */}
-      <div className="mt-8 flex flex-col-reverse gap-3 border-t border-border pt-6 sm:flex-row sm:justify-end">
+      <div className="mt-6 flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:justify-end">
         <Button
           type="button"
           variant="outline"

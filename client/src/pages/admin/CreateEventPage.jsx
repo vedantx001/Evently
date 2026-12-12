@@ -37,7 +37,7 @@ function CreateEventPage() {
 
   return (
     <AdminLayout>
-      <div className="mx-auto max-w-3xl space-y-6">
+      <div className="mx-auto max-w-3xl space-y-5">
         <Link
           to="/admin/events"
           className="inline-flex items-center gap-1.5 rounded-button py-1 text-sm font-medium text-muted transition-colors duration-200 hover:text-primary"
@@ -50,7 +50,7 @@ function CreateEventPage() {
           <h1 className="text-2xl font-bold tracking-tight text-text sm:text-3xl">
             Create Event
           </h1>
-          <p className="mt-1.5 text-sm text-muted sm:text-base">
+          <p className="mt-1 text-sm text-muted">
             Add a new event with schedule, venue, pricing, and initial seat capacity.
           </p>
         </div>
