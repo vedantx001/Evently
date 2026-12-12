@@ -12,6 +12,7 @@ import EventDetailsPage from './pages/EventDetailsPage';
 import EventsPage from './pages/EventsPage';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
+import MyBookingsPage from './pages/MyBookingsPage';
 import RegisterPage from './pages/RegisterPage';
 import CreateEventPage from './pages/admin/CreateEventPage';
 import EditEventPage from './pages/admin/EditEventPage';
@@ -146,10 +147,7 @@ function App() {
             path="/my-bookings"
             element={
               <ProtectedRoute>
-                <PlaceholderPage
-                  title="My Bookings"
-                  description="Your ticket bookings will appear here once ticket booking history is implemented."
-                />
+                <MyBookingsPage />
               </ProtectedRoute>
             }
           />
