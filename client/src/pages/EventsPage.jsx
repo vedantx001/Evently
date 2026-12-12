@@ -83,21 +83,21 @@ function EventsPage() {
     <div className="flex min-h-screen flex-col bg-background text-text">
       <Navbar />
 
-      <main className="flex-1 py-10 sm:py-14">
+      <main className="flex-1 py-6 sm:py-8">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           {/* Page heading */}
           <div className="max-w-2xl">
-            <h1 className="text-3xl font-bold tracking-tight text-text sm:text-4xl">
+            <h1 className="text-2xl font-bold tracking-tight text-text sm:text-3xl">
               Explore Events
             </h1>
-            <p className="mt-3 text-base text-muted">
+            <p className="mt-1.5 text-sm text-muted sm:text-base">
               Browse upcoming conferences, workshops, concerts, and community gatherings
               and reserve your seats in seconds.
             </p>
           </div>
 
           {/* Search and category filter controls */}
-          <div className="mt-8">
+          <div className="mt-5">
             <EventFilters
               searchQuery={searchQuery}
               onSearchChange={setSearchQuery}
@@ -110,7 +110,7 @@ function EventsPage() {
           </div>
 
           {isLoading ? (
-            <div className="mt-10 flex flex-col items-center justify-center rounded-card border border-border bg-surface px-6 py-16 text-center shadow-card">
+            <div className="mt-6 flex flex-col items-center justify-center rounded-card border border-border bg-surface px-6 py-14 text-center shadow-card">
               <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden="true" />
               <p className="mt-3 text-sm font-medium text-muted">
                 Loading upcoming events...
@@ -119,7 +119,7 @@ function EventsPage() {
           ) : errorMessage ? (
             <div
               role="alert"
-              className="mt-10 rounded-card border border-error/30 bg-surface px-6 py-12 text-center shadow-card"
+              className="mt-6 rounded-card border border-error/30 bg-surface px-6 py-12 text-center shadow-card"
             >
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-error/10 text-error">
                 <AlertCircle className="h-6 w-6" aria-hidden="true" />
@@ -140,7 +140,7 @@ function EventsPage() {
           ) : (
             <>
               {/* Result count summary */}
-              <div className="mt-6 flex items-center justify-between text-sm text-muted">
+              <div className="mt-4 flex items-center justify-between text-sm text-muted">
                 <p>
                   Showing{' '}
                   <span className="font-semibold text-text">{filteredEvents.length}</span> of{' '}
@@ -151,9 +151,9 @@ function EventsPage() {
 
               {/* Responsive event grid or empty state */}
               {filteredEvents.length > 0 ? (
-                <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+                <div className="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                   {filteredEvents.map((event) => (
-                    <EventCard key={event._id} event={event} />
+                    <EventCard key={event._id} event={event} variant="explore" />
                   ))}
                 </div>
               ) : (

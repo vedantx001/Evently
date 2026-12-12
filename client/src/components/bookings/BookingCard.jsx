@@ -2,7 +2,6 @@ import {
   Calendar,
   Clock,
   Eye,
-  Hash,
   MapPin,
   Ticket,
   XCircle,
@@ -19,7 +18,7 @@ import {
 } from '../../utils/eventHelpers';
 import Button from '../ui/Button';
 
-// Horizontal desktop / stacked mobile booking card displaying authoritative backend booking data
+// Compact horizontal desktop / stacked mobile booking card displaying authoritative backend booking data
 function BookingCard({ booking, onCancelRequest }) {
   const event = booking.event;
   const hasEvent = Boolean(event);
@@ -30,13 +29,14 @@ function BookingCard({ booking, onCancelRequest }) {
   // Match backend cancelBooking rules: only confirmed bookings for future events can be cancelled
   const canCancel = booking.status === 'confirmed' && hasEvent && !isPast;
 
+  // Retain internal event ID for navigation without exposing IDs in card text
   const viewEventRoute =
     hasEvent && isValidObjectId(event._id) ? `/events/${event._id}` : null;
 
   return (
     <article className="flex flex-col overflow-hidden rounded-card border border-border bg-surface shadow-card transition-shadow duration-200 hover:shadow-card-hover md:flex-row">
-      {/* Event cover image or fallback */}
-      <div className="relative aspect-[16/10] w-full shrink-0 bg-background md:aspect-auto md:w-60">
+      {/* Compact event cover image */}
+      <div className="relative aspect-video w-full shrink-0 bg-background md:aspect-auto md:w-44 lg:w-48">
         <img
           src={cover.image}
           alt={cover.imageAlt}
@@ -47,33 +47,29 @@ function BookingCard({ booking, onCancelRequest }) {
         />
 
         {hasEvent && (
-          <span className="absolute top-3 left-3 rounded-full bg-surface/95 px-2.5 py-1 text-xs font-semibold text-primary shadow-xs">
+          <span className="absolute top-2.5 left-2.5 rounded-full bg-surface/95 px-2.5 py-0.5 text-xs font-semibold text-primary shadow-xs">
             {formatCategoryLabel(event.category)}
           </span>
         )}
       </div>
 
-      {/* Booking details & actions */}
-      <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
+      {/* Compact booking details & actions */}
+      <div className="flex flex-1 flex-col justify-between p-4">
         <div>
-          {/* Top bar: booking ID, booked date, and status badge */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
-              <span className="inline-flex items-center gap-1 font-semibold text-text">
-                <Hash className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                {booking._id}
-              </span>
-              <span>Booked on {formatEventDate(booking.bookedAt)}</span>
-            </div>
+          {/* Top bar: booked date and status badges */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
+            <span className="text-xs font-medium text-muted">
+              Booked on {formatEventDate(booking.bookedAt)}
+            </span>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               {!isCancelled && isPast && (
-                <span className="rounded-full bg-background px-2.5 py-1 text-xs font-medium text-muted">
+                <span className="rounded-full bg-background px-2.5 py-0.5 text-xs font-medium text-muted">
                   Past Event
                 </span>
               )}
               <span
-                className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                   isCancelled
                     ? 'bg-error/10 text-error'
                     : 'bg-success/10 text-success'
@@ -85,63 +81,70 @@ function BookingCard({ booking, onCancelRequest }) {
           </div>
 
           {/* Event title */}
-          <h2 className="mt-4 text-lg font-bold tracking-tight text-text sm:text-xl">
+          <h2 className="mt-2.5 text-base font-bold tracking-tight text-text sm:text-lg">
             {hasEvent ? event.name : 'Event No Longer Available'}
           </h2>
           {!hasEvent && (
-            <p className="mt-1 text-xs text-muted">
+            <p className="mt-0.5 text-xs text-muted">
               Details for this event could not be loaded because the event may have been removed.
             </p>
           )}
 
-          {/* Event schedule, location, and ticket summary */}
-          <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-2.5 text-sm text-muted sm:grid-cols-2">
-            <div className="flex items-center gap-2">
-              <dt className="sr-only">Event Date</dt>
-              <Calendar className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-              <dd>{hasEvent ? formatEventDate(event.dateTime) : 'Schedule unavailable'}</dd>
+          {/* Event schedule (date & time on same row), tickets, and venue */}
+          <dl className="mt-2.5 space-y-1.5 text-xs text-muted sm:text-sm">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <div className="flex items-center gap-1.5">
+                <dt className="sr-only">Event Date</dt>
+                <Calendar className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                <dd>{hasEvent ? formatEventDate(event.dateTime) : 'Schedule unavailable'}</dd>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <dt className="sr-only">Event Time</dt>
+                <Clock className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                <dd>{hasEvent ? formatEventTime(event.dateTime) : 'Time unavailable'}</dd>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <dt className="sr-only">Tickets Booked</dt>
+                <Ticket className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                <dd className="font-medium text-text">
+                  {booking.tickets} {booking.tickets === 1 ? 'ticket' : 'tickets'}
+                </dd>
+              </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <dt className="sr-only">Event Time</dt>
-              <Clock className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-              <dd>{hasEvent ? formatEventTime(event.dateTime) : 'Time unavailable'}</dd>
-            </div>
-
-            <div className="flex items-start gap-2 sm:col-span-2">
+            <div className="flex items-start gap-1.5">
               <dt className="sr-only">Event Location</dt>
-              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-              <dd>{hasEvent ? event.venue : 'Location unavailable'}</dd>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <dt className="sr-only">Tickets Booked</dt>
-              <Ticket className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-              <dd className="font-medium text-text">
-                {booking.tickets} {booking.tickets === 1 ? 'ticket' : 'tickets'}
+              <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+              <dd
+                className="line-clamp-1"
+                title={hasEvent ? event.venue : 'Location unavailable'}
+              >
+                {hasEvent ? event.venue : 'Location unavailable'}
               </dd>
             </div>
           </dl>
         </div>
 
-        {/* Footer: original stored booking amount + action buttons */}
-        <div className="mt-6 flex flex-col gap-4 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <span className="block text-xs text-muted">Total Amount</span>
-            <span className="text-lg font-bold text-text">
+        {/* Footer: total booking amount + compact aligned action buttons */}
+        <div className="mt-3.5 flex flex-col gap-3 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-baseline gap-2 sm:block">
+            <span className="text-xs text-muted sm:block">Total Amount</span>
+            <span className="text-base font-bold text-text sm:text-lg">
               {formatCurrencyINR(booking.totalPrice)}
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             {viewEventRoute ? (
-              <Button to={viewEventRoute} variant="outline">
-                <Eye className="h-4 w-4" aria-hidden="true" />
+              <Button to={viewEventRoute} variant="outline" className="px-3.5 py-2 text-xs sm:text-sm">
+                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>View Event</span>
               </Button>
             ) : (
-              <Button type="button" variant="outline" disabled>
-                <Eye className="h-4 w-4" aria-hidden="true" />
+              <Button type="button" variant="outline" disabled className="px-3.5 py-2 text-xs sm:text-sm">
+                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Event Unavailable</span>
               </Button>
             )}
@@ -150,9 +153,9 @@ function BookingCard({ booking, onCancelRequest }) {
               <button
                 type="button"
                 onClick={() => onCancelRequest(booking)}
-                className="inline-flex items-center justify-center gap-2 rounded-button border border-error/30 bg-error/10 px-4 py-2.5 text-sm font-medium text-error transition-colors duration-200 hover:bg-error hover:text-surface"
+                className="inline-flex items-center justify-center gap-1.5 rounded-button border border-error/30 bg-error/10 px-3.5 py-2 text-xs font-medium text-error transition-colors duration-200 hover:bg-error hover:text-surface sm:text-sm"
               >
-                <XCircle className="h-4 w-4" aria-hidden="true" />
+                <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Cancel Booking</span>
               </button>
             )}

@@ -65,9 +65,9 @@ function BookingPanel({ event, onRefreshEvent }) {
     <>
       <aside
         aria-label="Ticket booking"
-        className="rounded-card border border-border bg-surface p-6 shadow-card lg:sticky lg:top-24"
+        className="rounded-card border border-border bg-surface p-5 shadow-card"
       >
-        <div className="flex items-baseline justify-between gap-4 border-b border-border pb-4">
+        <div className="flex items-baseline justify-between gap-4 border-b border-border pb-3.5">
           <div>
             <span className="block text-xs font-medium tracking-wide text-muted uppercase">
               Price per ticket
@@ -98,7 +98,7 @@ function BookingPanel({ event, onRefreshEvent }) {
         {isUnavailable ? (
           <div
             role="status"
-            className="mt-5 flex items-start gap-2.5 rounded-button border border-border bg-background p-3.5 text-sm text-muted"
+            className="mt-4 flex items-start gap-2.5 rounded-button border border-border bg-background p-3.5 text-sm text-muted"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-error" aria-hidden="true" />
             <span>
@@ -108,7 +108,7 @@ function BookingPanel({ event, onRefreshEvent }) {
             </span>
           </div>
         ) : (
-          <div className="mt-5 space-y-5">
+          <div className="mt-4 space-y-4">
             {/* Ticket quantity selector */}
             <div>
               <div className="flex items-center justify-between">
@@ -170,13 +170,13 @@ function BookingPanel({ event, onRefreshEvent }) {
           </div>
         )}
 
-        <div className="mt-6">
+        <div className="mt-5">
           <Button
             type="button"
             variant="primary"
             disabled={isUnavailable}
             onClick={handleBookClick}
-            className="w-full py-3"
+            className="w-full py-2.5"
           >
             <Ticket className="h-4 w-4" aria-hidden="true" />
             <span>

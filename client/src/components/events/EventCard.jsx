@@ -1,4 +1,4 @@
-import { Calendar, Clock, MapPin, Ticket } from 'lucide-react';
+import { ArrowRight, Calendar, Clock, MapPin, Ticket } from 'lucide-react';
 import {
   DEFAULT_COVER_IMAGE,
   formatCategoryLabel,
@@ -11,8 +11,11 @@ import {
 } from '../../utils/eventHelpers';
 import Button from '../ui/Button';
 
-// Reusable event card supporting both static landing page showcase items and backend Event records
-function EventCard({ event, compact = false }) {
+// Reusable event card supporting static landing showcase items (`compact`) and Explore Events (`variant="explore"`)
+function EventCard({ event, compact = false, variant = 'default' }) {
+  const isExplore = variant === 'explore';
+  const useEnhancedCard = compact || isExplore;
+
   const title = event.name || event.title;
   const location = event.venue || event.location;
   const price = event.ticketPrice ?? event.price ?? 0;
@@ -30,7 +33,7 @@ function EventCard({ event, compact = false }) {
   return (
     <article
       className={`group flex h-full flex-col overflow-hidden rounded-card border border-border bg-surface shadow-card transition-all duration-200 hover:shadow-card-hover ${
-        compact
+        useEnhancedCard
           ? 'hover:-translate-y-1 motion-reduce:hover:translate-y-0'
           : ''
       }`}
@@ -38,7 +41,7 @@ function EventCard({ event, compact = false }) {
       {/* Event cover image with consistent aspect ratio and status badge */}
       <div
         className={`relative w-full overflow-hidden bg-background ${
-          compact ? 'aspect-video' : 'aspect-[16/10]'
+          useEnhancedCard ? 'aspect-video' : 'aspect-[16/10]'
         }`}
       >
         <img
@@ -48,7 +51,7 @@ function EventCard({ event, compact = false }) {
             e.currentTarget.src = DEFAULT_COVER_IMAGE.image;
           }}
           className={`h-full w-full object-cover ${
-            compact
+            useEnhancedCard
               ? 'transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100'
               : ''
           } ${isPast || isSoldOut ? 'opacity-80' : ''}`}
@@ -65,23 +68,33 @@ function EventCard({ event, compact = false }) {
         ) : null}
       </div>
 
-      <div className={`flex flex-1 flex-col ${compact ? 'p-5' : 'p-5 sm:p-6'}`}>
-        {/* Category badge */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-block rounded-full bg-primary-light px-3 py-1 text-xs font-semibold text-primary">
-            {categoryLabel}
-          </span>
-          {event.eventCode && (
-            <span className="text-xs font-medium text-muted">
-              {event.eventCode}
+      <div
+        className={`flex flex-1 flex-col ${
+          isExplore
+            ? 'p-4 sm:p-5'
+            : compact
+              ? 'p-5'
+              : 'p-5 sm:p-6'
+        }`}
+      >
+        {/* Category badge (hidden on Explore Events cards) */}
+        {!isExplore && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-block rounded-full bg-primary-light px-3 py-1 text-xs font-semibold text-primary">
+              {categoryLabel}
             </span>
-          )}
-        </div>
+            {event.eventCode && (
+              <span className="text-xs font-medium text-muted">
+                {event.eventCode}
+              </span>
+            )}
+          </div>
+        )}
 
         {/* Event title */}
         <h3
           className={`text-lg font-semibold leading-snug text-text ${
-            compact ? 'mt-2.5' : 'mt-3'
+            isExplore ? 'mt-0' : compact ? 'mt-2.5' : 'mt-3'
           }`}
         >
           {title}
@@ -90,7 +103,7 @@ function EventCard({ event, compact = false }) {
         {/* Event schedule, venue, and availability metadata */}
         <dl
           className={`text-sm text-muted ${
-            compact ? 'mt-3 space-y-1.5' : 'mt-4 space-y-2'
+            useEnhancedCard ? 'mt-2.5 space-y-1.5' : 'mt-4 space-y-2'
           }`}
         >
           <div className="flex items-center gap-2">
@@ -108,7 +121,9 @@ function EventCard({ event, compact = false }) {
           <div className="flex items-start gap-2">
             <dt className="sr-only">Location</dt>
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-            <dd className="line-clamp-2">{location}</dd>
+            <dd className={isExplore ? 'line-clamp-1' : 'line-clamp-2'} title={location}>
+              {location}
+            </dd>
           </div>
 
           {hasSeatsField && (
@@ -142,10 +157,10 @@ function EventCard({ event, compact = false }) {
         </dl>
 
         {/* Price and action footer */}
-        <div className={`mt-auto ${compact ? 'pt-4' : 'pt-6'}`}>
+        <div className={`mt-auto ${useEnhancedCard ? 'pt-3.5' : 'pt-6'}`}>
           <div
             className={`flex items-center justify-between gap-4 border-t border-border ${
-              compact ? 'pt-3.5' : 'pt-4'
+              useEnhancedCard ? 'pt-3' : 'pt-4'
             }`}
           >
             <div>
@@ -155,8 +170,18 @@ function EventCard({ event, compact = false }) {
               </span>
             </div>
 
-            <Button to={detailsRoute} variant="outline">
-              View Details
+            <Button
+              to={detailsRoute}
+              variant="outline"
+              className={isExplore ? 'px-4 py-2' : ''}
+            >
+              <span>View Details</span>
+              {isExplore && (
+                <ArrowRight
+                  className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
+                  aria-hidden="true"
+                />
+              )}
             </Button>
           </div>
         </div>

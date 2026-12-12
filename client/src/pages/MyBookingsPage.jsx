@@ -194,20 +194,20 @@ function MyBookingsPage() {
     <div className="flex min-h-screen flex-col bg-background text-text">
       <Navbar />
 
-      <main className="flex-1 py-10 sm:py-14">
+      <main className="flex-1 py-6 sm:py-8">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
           {/* Page heading */}
           <div>
-            <h1 className="text-3xl font-bold tracking-tight text-text sm:text-4xl">
+            <h1 className="text-2xl font-bold tracking-tight text-text sm:text-3xl">
               My Bookings
             </h1>
-            <p className="mt-2.5 text-base text-muted">
+            <p className="mt-1.5 text-sm text-muted sm:text-base">
               Manage your tickets and revisit your experiences.
             </p>
           </div>
 
           {/* Filter tabs */}
-          <div className="mt-8">
+          <div className="mt-5">
             <BookingFilters
               activeFilter={selectedFilter}
               onFilterChange={setSelectedFilter}
@@ -217,7 +217,7 @@ function MyBookingsPage() {
 
           {/* Loading, error, booking list, or empty state */}
           {isLoading ? (
-            <div className="mt-8 flex flex-col items-center justify-center rounded-card border border-border bg-surface px-6 py-16 text-center shadow-card">
+            <div className="mt-6 flex flex-col items-center justify-center rounded-card border border-border bg-surface px-6 py-14 text-center shadow-card">
               <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden="true" />
               <p className="mt-3 text-sm font-medium text-muted">
                 Loading your bookings...
@@ -226,7 +226,7 @@ function MyBookingsPage() {
           ) : errorMessage ? (
             <div
               role="alert"
-              className="mt-8 rounded-card border border-error/30 bg-surface px-6 py-12 text-center shadow-card"
+              className="mt-6 rounded-card border border-error/30 bg-surface px-6 py-12 text-center shadow-card"
             >
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-error/10 text-error">
                 <AlertCircle className="h-6 w-6" aria-hidden="true" />
@@ -245,7 +245,7 @@ function MyBookingsPage() {
               </div>
             </div>
           ) : filteredBookings.length > 0 ? (
-            <div className="mt-6 space-y-5">
+            <div className="mt-5 space-y-4">
               {filteredBookings.map((booking) => (
                 <BookingCard
                   key={booking._id}
