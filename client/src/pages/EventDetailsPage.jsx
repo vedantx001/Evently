@@ -1,11 +1,15 @@
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
+  AlertCircle,
   ArrowLeft,
   Calendar,
   CalendarX2,
   Clock,
   Hash,
+  Loader2,
   MapPin,
+  RefreshCw,
   ShieldCheck,
   Tag,
   Ticket,
@@ -14,9 +18,10 @@ import BookingPanel from '../components/events/BookingPanel';
 import Footer from '../components/layout/Footer';
 import Navbar from '../components/layout/Navbar';
 import Button from '../components/ui/Button';
-import { DEFAULT_COVER_IMAGE } from '../data/mockEvents';
-import { useEvents } from '../hooks/useEvents';
+import { getApiErrorMessage } from '../services/api';
+import { getEventById } from '../services/eventService';
 import {
+  DEFAULT_COVER_IMAGE,
   formatCategoryLabel,
   formatEventDate,
   formatEventTime,
@@ -25,13 +30,117 @@ import {
   getEventStatus,
 } from '../utils/eventHelpers';
 
-// Event Details page displaying full event info on the left and booking panel on the right
+// Event Details page displaying real backend event info and booking panel
 function EventDetailsPage() {
   const { id } = useParams();
-  const { getEventById } = useEvents();
-  const event = getEventById(id);
+  const [event, setEvent] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [isInvalidId, setIsInvalidId] = useState(false);
+  const [reloadCount, setReloadCount] = useState(0);
 
-  if (!event) {
+  useEffect(() => {
+    let isCancelled = false;
+
+    const loadEvent = async () => {
+      try {
+        const fetchedEvent = await getEventById(id);
+        if (!isCancelled) {
+          setEvent(fetchedEvent);
+          setErrorMessage('');
+          setIsInvalidId(false);
+        }
+      } catch (error) {
+        if (!isCancelled) {
+          if (error?.isInvalidId) {
+            setIsInvalidId(true);
+            setEvent(null);
+          } else {
+            setErrorMessage(
+              getApiErrorMessage(error, 'Unable to load event details. Please try again.'),
+            );
+          }
+        }
+      } finally {
+        if (!isCancelled) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    loadEvent();
+    return () => {
+      isCancelled = true;
+    };
+  }, [id, reloadCount]);
+
+  const handleRetry = () => {
+    setIsLoading(true);
+    setErrorMessage('');
+    setIsInvalidId(false);
+    setReloadCount((prev) => prev + 1);
+  };
+
+  const refreshEventSilently = useCallback(async () => {
+    try {
+      const fetchedEvent = await getEventById(id);
+      setEvent(fetchedEvent);
+    } catch {
+      // Keep current view state if background refresh fails
+    }
+  }, [id]);
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen flex-col bg-background text-text">
+        <Navbar />
+        <main className="flex flex-1 items-center justify-center px-4 py-16">
+          <div className="flex items-center gap-2.5 text-sm font-medium text-muted">
+            <Loader2 className="h-5 w-5 animate-spin text-primary" aria-hidden="true" />
+            <span>Loading event details...</span>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (errorMessage) {
+    return (
+      <div className="flex min-h-screen flex-col bg-background text-text">
+        <Navbar />
+        <main className="flex flex-1 items-center justify-center px-4 py-16 sm:px-6 lg:px-8">
+          <div
+            role="alert"
+            className="w-full max-w-lg rounded-card border border-error/30 bg-surface p-8 text-center shadow-card"
+          >
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-error/10 text-error">
+              <AlertCircle className="h-6 w-6" aria-hidden="true" />
+            </div>
+            <h1 className="mt-4 text-2xl font-bold tracking-tight text-text">
+              Failed to Load Event
+            </h1>
+            <p className="mt-2 text-sm leading-relaxed text-muted sm:text-base">
+              {errorMessage}
+            </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <Button type="button" variant="primary" onClick={handleRetry}>
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                <span>Try Again</span>
+              </Button>
+              <Button to="/events" variant="outline">
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                <span>Back to Events</span>
+              </Button>
+            </div>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (!event || isInvalidId) {
     return (
       <div className="flex min-h-screen flex-col bg-background text-text">
         <Navbar />
@@ -41,10 +150,12 @@ function EventDetailsPage() {
               <CalendarX2 className="h-6 w-6" aria-hidden="true" />
             </div>
             <h1 className="mt-4 text-2xl font-bold tracking-tight text-text">
-              Event Not Found
+              {isInvalidId ? 'Invalid Event ID' : 'Event Not Found'}
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-muted sm:text-base">
-              The event you are looking for does not exist or may have been removed.
+              {isInvalidId
+                ? 'The event identifier in the URL is not valid.'
+                : 'This event could not be found, may have been removed, or has already started.'}
             </p>
             <div className="mt-6">
               <Button to="/events" variant="primary">
@@ -163,7 +274,7 @@ function EventDetailsPage() {
                   </div>
                 </dl>
 
-                {/* Complete event description derived from supported event details */}
+                {/* Complete event overview derived from backend Event details */}
                 <div className="mt-6 space-y-3">
                   <h2 className="text-lg font-semibold text-text">About This Event</h2>
                   <p className="text-sm leading-relaxed text-muted sm:text-base">
@@ -227,7 +338,10 @@ function EventDetailsPage() {
 
             {/* Ticket booking panel */}
             <div className="lg:col-span-1">
-              <BookingPanel event={event} />
+              <BookingPanel
+                event={event}
+                onRefreshEvent={refreshEventSilently}
+              />
             </div>
           </div>
         </div>

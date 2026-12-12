@@ -7,7 +7,6 @@ import Footer from './components/layout/Footer';
 import Navbar from './components/layout/Navbar';
 import Button from './components/ui/Button';
 import { AuthProvider } from './context/AuthContext';
-import { EventsProvider } from './context/EventsContext';
 import { useAuth } from './hooks/useAuth';
 import EventDetailsPage from './pages/EventDetailsPage';
 import EventsPage from './pages/EventsPage';
@@ -102,101 +101,113 @@ function AdminDashboardPlaceholder() {
 function App() {
   return (
     <AuthProvider>
-      <EventsProvider>
-        <BrowserRouter>
-          <Toaster position="top-right" />
-          <Routes>
-            {/* Public routes */}
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/events" element={<EventsPage />} />
-            <Route path="/events/:id" element={<EventDetailsPage />} />
+      <BrowserRouter>
+        <Toaster position="top-right" />
+        <Routes>
+          {/* Public landing route */}
+          <Route path="/" element={<LandingPage />} />
 
-            {/* Guest-only auth routes */}
-            <Route
-              path="/login"
-              element={
-                <GuestRoute>
-                  <LoginPage />
-                </GuestRoute>
-              }
-            />
-            <Route
-              path="/register"
-              element={
-                <GuestRoute>
-                  <RegisterPage />
-                </GuestRoute>
-              }
-            />
+          {/* Guest-only auth routes */}
+          <Route
+            path="/login"
+            element={
+              <GuestRoute>
+                <LoginPage />
+              </GuestRoute>
+            }
+          />
+          <Route
+            path="/register"
+            element={
+              <GuestRoute>
+                <RegisterPage />
+              </GuestRoute>
+            }
+          />
 
-            {/* Authenticated user routes */}
-            <Route
-              path="/my-bookings"
-              element={
-                <ProtectedRoute>
-                  <PlaceholderPage
-                    title="My Bookings"
-                    description="Your ticket bookings will appear here once ticket booking is implemented."
-                  />
-                </ProtectedRoute>
-              }
-            />
-
-            {/* Administrator-only routes */}
-            <Route
-              path="/admin"
-              element={
-                <ProtectedRoute allowedRoles={['admin']}>
-                  <Navigate to="/admin/events" replace />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/admin/dashboard"
-              element={
-                <ProtectedRoute allowedRoles={['admin']}>
-                  <AdminDashboardPlaceholder />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/admin/events"
-              element={
-                <ProtectedRoute allowedRoles={['admin']}>
-                  <ManageEventsPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/admin/events/create"
-              element={
-                <ProtectedRoute allowedRoles={['admin']}>
-                  <CreateEventPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/admin/events/:id/edit"
-              element={
-                <ProtectedRoute allowedRoles={['admin']}>
-                  <EditEventPage />
-                </ProtectedRoute>
-              }
-            />
-
-            {/* Fallback route */}
-            <Route
-              path="*"
-              element={
+          {/* Authenticated user & event exploration routes (backend /api/events requires JWT) */}
+          <Route
+            path="/events"
+            element={
+              <ProtectedRoute>
+                <EventsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/events/:id"
+            element={
+              <ProtectedRoute>
+                <EventDetailsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/my-bookings"
+            element={
+              <ProtectedRoute>
                 <PlaceholderPage
-                  title="Page Not Found"
-                  description="The page you are looking for does not exist yet."
+                  title="My Bookings"
+                  description="Your ticket bookings will appear here once ticket booking history is implemented."
                 />
-              }
-            />
-          </Routes>
-        </BrowserRouter>
-      </EventsProvider>
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Administrator-only routes */}
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <Navigate to="/admin/events" replace />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <AdminDashboardPlaceholder />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/events"
+            element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <ManageEventsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/events/create"
+            element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <CreateEventPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/events/:id/edit"
+            element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <EditEventPage />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Fallback route */}
+          <Route
+            path="*"
+            element={
+              <PlaceholderPage
+                title="Page Not Found"
+                description="The page you are looking for does not exist yet."
+              />
+            }
+          />
+        </Routes>
+      </BrowserRouter>
     </AuthProvider>
   );
 }

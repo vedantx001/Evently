@@ -12,7 +12,7 @@ import Button from '../ui/Button';
 import BookingModal from './BookingModal';
 
 // Ticket booking panel enforcing backend availability, quantity, and auth eligibility rules
-function BookingPanel({ event }) {
+function BookingPanel({ event, onRefreshEvent }) {
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -54,6 +54,11 @@ function BookingPanel({ event }) {
     }
 
     setIsModalOpen(true);
+  };
+
+  const handleBookingSuccess = async () => {
+    setQuantity(1);
+    await onRefreshEvent();
   };
 
   return (
@@ -197,6 +202,8 @@ function BookingPanel({ event }) {
         onClose={() => setIsModalOpen(false)}
         event={event}
         quantity={effectiveQuantity}
+        onBookingSuccess={handleBookingSuccess}
+        onRefreshEvent={onRefreshEvent}
       />
     </>
   );

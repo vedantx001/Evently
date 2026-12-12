@@ -1,7 +1,20 @@
 import { useState } from 'react';
-import { AlertCircle, Calendar, Hash, IndianRupee, MapPin, Tag, Ticket, Type } from 'lucide-react';
-import { EVENT_CATEGORIES } from '../../data/mockEvents';
-import { formatCategoryLabel, toDateTimeLocalValue } from '../../utils/eventHelpers';
+import {
+  AlertCircle,
+  Calendar,
+  Hash,
+  IndianRupee,
+  Loader2,
+  MapPin,
+  Tag,
+  Ticket,
+  Type,
+} from 'lucide-react';
+import {
+  EVENT_CATEGORIES,
+  formatCategoryLabel,
+  toDateTimeLocalValue,
+} from '../../utils/eventHelpers';
 import Button from '../ui/Button';
 import Input from '../ui/Input';
 
@@ -9,9 +22,11 @@ import Input from '../ui/Input';
 function EventForm({
   mode = 'create',
   initialEvent = null,
-  existingEvents = [],
   onSubmit,
   onCancel,
+  isSubmitting = false,
+  apiError = '',
+  onClearApiError,
 }) {
   const isEditMode = mode === 'edit';
 
@@ -29,7 +44,6 @@ function EventForm({
   });
 
   const [errors, setErrors] = useState({});
-  const [formError, setFormError] = useState('');
   const [renderNowMs] = useState(() => Date.now());
 
   // Ensure any existing category not in the preset list remains selectable
@@ -47,8 +61,8 @@ function EventForm({
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: '' }));
     }
-    if (formError) {
-      setFormError('');
+    if (apiError && onClearApiError) {
+      onClearApiError();
     }
   };
 
@@ -56,18 +70,8 @@ function EventForm({
   const validateForm = () => {
     const nextErrors = {};
 
-    const trimmedCode = formData.eventCode.trim().toUpperCase();
-    if (!trimmedCode) {
+    if (!formData.eventCode.trim()) {
       nextErrors.eventCode = 'Event code is required';
-    } else {
-      const hasDuplicate = existingEvents.some(
-        (item) =>
-          item._id !== initialEvent?._id &&
-          item.eventCode.toUpperCase() === trimmedCode,
-      );
-      if (hasDuplicate) {
-        nextErrors.eventCode = 'An event with this event code already exists';
-      }
     }
 
     if (!formData.name.trim()) {
@@ -122,8 +126,9 @@ function EventForm({
     return nextErrors;
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+    if (isSubmitting) return;
 
     const validationErrors = validateForm();
     if (Object.keys(validationErrors).length > 0) {
@@ -132,7 +137,6 @@ function EventForm({
     }
 
     setErrors({});
-    setFormError('');
 
     const payload = {
       eventCode: formData.eventCode.trim().toUpperCase(),
@@ -148,10 +152,7 @@ function EventForm({
       ? Number(formData.additionalSeats || 0)
       : 0;
 
-    const result = onSubmit(payload, additionalSeats);
-    if (result?.error) {
-      setFormError(result.error);
-    }
+    await onSubmit(payload, additionalSeats);
   };
 
   const isSelectedDatePast =
@@ -165,13 +166,13 @@ function EventForm({
       noValidate
       className="rounded-card border border-border bg-surface p-6 shadow-card sm:p-8"
     >
-      {formError && (
+      {apiError && (
         <div
           role="alert"
           className="mb-6 flex items-start gap-2.5 rounded-button border border-error/30 bg-error/10 p-3.5 text-sm text-error"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{formError}</span>
+          <span>{apiError}</span>
         </div>
       )}
 
@@ -302,7 +303,7 @@ function EventForm({
           error={errors.dateTime}
           hint={
             isSelectedDatePast
-              ? 'Selected date/time is in the past; users will not be able to book it.'
+              ? 'Selected date/time is in the past and will be excluded from upcoming listings.'
               : 'Select the event start date and time.'
           }
           required
@@ -348,7 +349,7 @@ function EventForm({
               label="Current Seats Available"
               name="currentSeats"
               type="number"
-              value={formData.seatsAvailable}
+              value={initialEvent?.seatsAvailable ?? formData.seatsAvailable}
               onChange={() => {}}
               icon={Ticket}
               hint="Locked to prevent reducing capacity below existing bookings."
@@ -366,7 +367,7 @@ function EventForm({
               placeholder="0"
               icon={Ticket}
               error={errors.additionalSeats}
-              hint="Optional whole number of new seats to add to current availability."
+              hint="Optional whole number of new seats to add via /add-seats."
             />
           </>
         )}
@@ -374,11 +375,23 @@ function EventForm({
 
       {/* Form action buttons */}
       <div className="mt-8 flex flex-col-reverse gap-3 border-t border-border pt-6 sm:flex-row sm:justify-end">
-        <Button type="button" variant="outline" onClick={onCancel}>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onCancel}
+          disabled={isSubmitting}
+        >
           Cancel
         </Button>
-        <Button type="submit" variant="primary">
-          {isEditMode ? 'Save Changes' : 'Create Event'}
+        <Button type="submit" variant="primary" disabled={isSubmitting}>
+          {isSubmitting ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              <span>{isEditMode ? 'Saving...' : 'Creating...'}</span>
+            </>
+          ) : (
+            <span>{isEditMode ? 'Save Changes' : 'Create Event'}</span>
+          )}
         </Button>
       </div>
     </form>

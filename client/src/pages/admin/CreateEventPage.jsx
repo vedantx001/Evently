@@ -1,24 +1,38 @@
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import toast from 'react-hot-toast';
 import EventForm from '../../components/admin/EventForm';
 import AdminLayout from '../../components/layout/AdminLayout';
-import { useEvents } from '../../hooks/useEvents';
+import { getApiErrorMessage } from '../../services/api';
+import { createEvent } from '../../services/eventService';
 
-// Admin Create Event page sharing EventForm with EditEventPage
+// Admin Create Event page connected to POST /api/events
 function CreateEventPage() {
   const navigate = useNavigate();
-  const { events, createEvent } = useEvents();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [apiError, setApiError] = useState('');
 
-  const handleCreate = (payload) => {
-    const result = createEvent(payload);
-    if (result.error) {
-      return result;
+  const handleCreate = async (payload) => {
+    if (isSubmitting) return;
+
+    setIsSubmitting(true);
+    setApiError('');
+
+    try {
+      const data = await createEvent(payload);
+      toast.success(data.message || 'Event created successfully');
+      navigate('/admin/events');
+    } catch (error) {
+      const message = getApiErrorMessage(
+        error,
+        'Unable to create event. Please check your inputs and try again.',
+      );
+      setApiError(message);
+      toast.error(message);
+    } finally {
+      setIsSubmitting(false);
     }
-
-    toast.success(`"${result.event.name}" created`);
-    navigate('/admin/events');
-    return result;
   };
 
   return (
@@ -43,9 +57,11 @@ function CreateEventPage() {
 
         <EventForm
           mode="create"
-          existingEvents={events}
           onSubmit={handleCreate}
           onCancel={() => navigate('/admin/events')}
+          isSubmitting={isSubmitting}
+          apiError={apiError}
+          onClearApiError={() => setApiError('')}
         />
       </div>
     </AdminLayout>

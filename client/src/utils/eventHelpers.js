@@ -1,7 +1,50 @@
-import {
-  CATEGORY_COVER_IMAGES,
-  DEFAULT_COVER_IMAGE,
-} from '../data/mockEvents';
+import techSummitImg from '../assets/images/tech-summit.jpg';
+import musicFestivalImg from '../assets/images/music-festival.jpg';
+import designWorkshopImg from '../assets/images/design-workshop.jpg';
+import heroEventImg from '../assets/images/hero-event.jpg';
+
+// Supported event categories normalized to lowercase to match backend Event model
+export const EVENT_CATEGORIES = [
+  'technology',
+  'music',
+  'workshop',
+  'business',
+  'arts',
+  'sports',
+];
+
+// Category-to-image fallback map for backend events (backend Event schema has no image field)
+export const CATEGORY_COVER_IMAGES = {
+  technology: {
+    image: techSummitImg,
+    imageAlt: 'Speaker presenting on stage in front of a conference audience',
+  },
+  music: {
+    image: musicFestivalImg,
+    imageAlt: 'Live band performing under stage lights for an evening crowd',
+  },
+  workshop: {
+    image: designWorkshopImg,
+    imageAlt: 'Participants collaborating around a studio table with sketchbooks and laptops',
+  },
+  business: {
+    image: techSummitImg,
+    imageAlt: 'Professionals attending a keynote session at a business conference',
+  },
+  arts: {
+    image: heroEventImg,
+    imageAlt: 'Illuminated arts venue prepared for a live cultural showcase',
+  },
+  sports: {
+    image: heroEventImg,
+    imageAlt: 'Outdoor event arena lit up for a community sporting event',
+  },
+};
+
+export const DEFAULT_COVER_IMAGE = {
+  image: heroEventImg,
+  imageAlt: 'Illuminated event venue with warm stage lighting',
+};
 
 // Format an ISO/Date string into a readable local date (e.g., "January 16, 2027")
 export function formatEventDate(dateTime) {

@@ -1,6 +1,6 @@
 import { Calendar, Clock, MapPin, Ticket } from 'lucide-react';
-import { DEFAULT_COVER_IMAGE } from '../../data/mockEvents';
 import {
+  DEFAULT_COVER_IMAGE,
   formatCategoryLabel,
   formatEventDate,
   formatEventTime,
@@ -11,9 +11,8 @@ import {
 } from '../../utils/eventHelpers';
 import Button from '../ui/Button';
 
-// Reusable event card component supporting both landing page showcase items and backend-shaped events
+// Reusable event card supporting both static landing page showcase items and backend Event records
 function EventCard({ event }) {
-  const eventId = event._id || event.id;
   const title = event.name || event.title;
   const location = event.venue || event.location;
   const price = event.ticketPrice ?? event.price ?? 0;
@@ -25,7 +24,8 @@ function EventCard({ event }) {
   const isPast = event.dateTime ? isEventPast(event.dateTime) : false;
   const isSoldOut = hasSeatsField && isEventSoldOut(event.seatsAvailable);
 
-  const detailsRoute = eventId ? `/events/${eventId}` : '/events';
+  // Only navigate to /events/:id for real backend events (with Mongo _id); landing showcase items route to /events
+  const detailsRoute = event._id ? `/events/${event._id}` : '/events';
 
   return (
     <article className="flex flex-col overflow-hidden rounded-card border border-border bg-surface shadow-card transition-shadow duration-200 hover:shadow-card-hover">

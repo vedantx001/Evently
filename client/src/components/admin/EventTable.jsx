@@ -9,7 +9,7 @@ import {
 } from '../../utils/eventHelpers';
 
 // Responsive event management table for administrator CRUD actions
-function EventTable({ events, hasEventBookings, onDeleteRequest, hasSearchQuery, onClearSearch }) {
+function EventTable({ events, onDeleteRequest, hasSearchQuery, onClearSearch }) {
   if (events.length === 0) {
     return (
       <div className="rounded-card border border-border bg-surface px-6 py-14 text-center shadow-card">
@@ -17,12 +17,12 @@ function EventTable({ events, hasEventBookings, onDeleteRequest, hasSearchQuery,
           <CalendarX2 className="h-6 w-6" aria-hidden="true" />
         </div>
         <h2 className="mt-4 text-lg font-semibold text-text">
-          {hasSearchQuery ? 'No matching events found' : 'No events created yet'}
+          {hasSearchQuery ? 'No matching events found' : 'No upcoming events found'}
         </h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-muted">
           {hasSearchQuery
             ? 'No events match your current search term. Try another keyword or clear the search.'
-            : 'Get started by creating your first event using the button above.'}
+            : 'Get started by creating a new event using the Create Event button above.'}
         </p>
         {hasSearchQuery && (
           <button
@@ -70,7 +70,6 @@ function EventTable({ events, hasEventBookings, onDeleteRequest, hasSearchQuery,
           <tbody className="divide-y divide-border bg-surface">
             {events.map((event) => {
               const status = getEventStatus(event);
-              const hasBookings = hasEventBookings(event._id);
 
               return (
                 <tr
@@ -110,11 +109,6 @@ function EventTable({ events, hasEventBookings, onDeleteRequest, hasSearchQuery,
                       {event.seatsAvailable}{' '}
                       <span className="text-xs font-normal text-muted">available</span>
                     </p>
-                    {hasBookings && (
-                      <span className="mt-1 inline-block rounded-full bg-warning/10 px-2 py-0.5 text-[11px] font-medium text-warning">
-                        Has bookings
-                      </span>
-                    )}
                   </td>
 
                   <td className="px-5 py-4 whitespace-nowrap">

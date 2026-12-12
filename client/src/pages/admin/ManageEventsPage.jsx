@@ -1,17 +1,58 @@
-import { useState } from 'react';
-import { Plus, Search, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { AlertCircle, Loader2, Plus, RefreshCw, Search, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import DeleteEventModal from '../../components/admin/DeleteEventModal';
 import EventTable from '../../components/admin/EventTable';
 import AdminLayout from '../../components/layout/AdminLayout';
 import Button from '../../components/ui/Button';
-import { useEvents } from '../../hooks/useEvents';
+import { getApiErrorMessage } from '../../services/api';
+import { deleteEvent, getEvents } from '../../services/eventService';
 
-// Admin Manage Events page with search, responsive table, and confirmed local deletion
+// Admin Manage Events page integrated with GET /api/events and DELETE /api/events/:id
 function ManageEventsPage() {
-  const { events, hasEventBookings, deleteEvent } = useEvents();
+  const [events, setEvents] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [reloadCount, setReloadCount] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [eventToDelete, setEventToDelete] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+
+  useEffect(() => {
+    let isCancelled = false;
+
+    const loadEvents = async () => {
+      try {
+        const data = await getEvents();
+        if (!isCancelled) {
+          setEvents(data);
+          setErrorMessage('');
+        }
+      } catch (error) {
+        if (!isCancelled) {
+          setErrorMessage(
+            getApiErrorMessage(error, 'Unable to load events. Please try again.'),
+          );
+        }
+      } finally {
+        if (!isCancelled) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    loadEvents();
+    return () => {
+      isCancelled = true;
+    };
+  }, [reloadCount]);
+
+  const handleRetry = () => {
+    setIsLoading(true);
+    setErrorMessage('');
+    setReloadCount((prev) => prev + 1);
+  };
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
@@ -25,15 +66,38 @@ function ManageEventsPage() {
     );
   });
 
-  const handleConfirmDelete = (event) => {
-    const result = deleteEvent(event._id);
-    if (result.error) {
-      toast.error(result.error);
-      return;
-    }
+  const handleOpenDeleteModal = (event) => {
+    setDeleteError('');
+    setEventToDelete(event);
+  };
 
-    toast.success(`"${event.name}" deleted`);
+  const handleCloseDeleteModal = () => {
+    if (isDeleting) return;
+    setDeleteError('');
     setEventToDelete(null);
+  };
+
+  const handleConfirmDelete = async (event) => {
+    if (isDeleting) return;
+
+    setIsDeleting(true);
+    setDeleteError('');
+
+    try {
+      const data = await deleteEvent(event._id);
+      setEvents((prev) => prev.filter((item) => item._id !== event._id));
+      toast.success(data.message || `"${event.name}" deleted`);
+      setEventToDelete(null);
+    } catch (error) {
+      const message = getApiErrorMessage(
+        error,
+        'Unable to delete event. Please try again.',
+      );
+      setDeleteError(message);
+      toast.error(message);
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   return (
@@ -85,29 +149,61 @@ function ManageEventsPage() {
             )}
           </div>
 
-          <p className="text-sm text-muted">
-            Showing <span className="font-semibold text-text">{filteredEvents.length}</span>{' '}
-            of <span className="font-semibold text-text">{events.length}</span>{' '}
-            {events.length === 1 ? 'event' : 'events'}
-          </p>
+          {!isLoading && !errorMessage && (
+            <p className="text-sm text-muted">
+              Showing <span className="font-semibold text-text">{filteredEvents.length}</span>{' '}
+              of <span className="font-semibold text-text">{events.length}</span>{' '}
+              {events.length === 1 ? 'event' : 'events'}
+            </p>
+          )}
         </div>
 
-        {/* Responsive events table */}
-        <EventTable
-          events={filteredEvents}
-          hasEventBookings={hasEventBookings}
-          onDeleteRequest={(event) => setEventToDelete(event)}
-          hasSearchQuery={Boolean(normalizedQuery)}
-          onClearSearch={() => setSearchQuery('')}
-        />
+        {/* Loading, error, or events table */}
+        {isLoading ? (
+          <div className="flex flex-col items-center justify-center rounded-card border border-border bg-surface px-6 py-16 text-center shadow-card">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden="true" />
+            <p className="mt-3 text-sm font-medium text-muted">
+              Loading events...
+            </p>
+          </div>
+        ) : errorMessage ? (
+          <div
+            role="alert"
+            className="rounded-card border border-error/30 bg-surface px-6 py-12 text-center shadow-card"
+          >
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-error/10 text-error">
+              <AlertCircle className="h-6 w-6" aria-hidden="true" />
+            </div>
+            <h2 className="mt-4 text-lg font-semibold text-text">
+              Could Not Load Events
+            </h2>
+            <p className="mx-auto mt-2 max-w-md text-sm text-muted">
+              {errorMessage}
+            </p>
+            <div className="mt-6">
+              <Button type="button" variant="primary" onClick={handleRetry}>
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                <span>Try Again</span>
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <EventTable
+            events={filteredEvents}
+            onDeleteRequest={handleOpenDeleteModal}
+            hasSearchQuery={Boolean(normalizedQuery)}
+            onClearSearch={() => setSearchQuery('')}
+          />
+        )}
       </div>
 
       {/* Delete confirmation modal */}
       <DeleteEventModal
         isOpen={Boolean(eventToDelete)}
-        onClose={() => setEventToDelete(null)}
+        onClose={handleCloseDeleteModal}
         event={eventToDelete}
-        hasBookings={eventToDelete ? hasEventBookings(eventToDelete._id) : false}
+        isDeleting={isDeleting}
+        errorMessage={deleteError}
         onConfirmDelete={handleConfirmDelete}
       />
     </AdminLayout>
