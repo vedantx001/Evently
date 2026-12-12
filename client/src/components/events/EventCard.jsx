@@ -12,7 +12,7 @@ import {
 import Button from '../ui/Button';
 
 // Reusable event card supporting both static landing page showcase items and backend Event records
-function EventCard({ event }) {
+function EventCard({ event, compact = false }) {
   const title = event.name || event.title;
   const location = event.venue || event.location;
   const price = event.ticketPrice ?? event.price ?? 0;
@@ -28,16 +28,30 @@ function EventCard({ event }) {
   const detailsRoute = event._id ? `/events/${event._id}` : '/events';
 
   return (
-    <article className="flex flex-col overflow-hidden rounded-card border border-border bg-surface shadow-card transition-shadow duration-200 hover:shadow-card-hover">
+    <article
+      className={`group flex h-full flex-col overflow-hidden rounded-card border border-border bg-surface shadow-card transition-all duration-200 hover:shadow-card-hover ${
+        compact
+          ? 'hover:-translate-y-1 motion-reduce:hover:translate-y-0'
+          : ''
+      }`}
+    >
       {/* Event cover image with consistent aspect ratio and status badge */}
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-background">
+      <div
+        className={`relative w-full overflow-hidden bg-background ${
+          compact ? 'aspect-video' : 'aspect-[16/10]'
+        }`}
+      >
         <img
           src={cover.image}
           alt={cover.imageAlt}
           onError={(e) => {
             e.currentTarget.src = DEFAULT_COVER_IMAGE.image;
           }}
-          className={`h-full w-full object-cover ${isPast || isSoldOut ? 'opacity-80' : ''}`}
+          className={`h-full w-full object-cover ${
+            compact
+              ? 'transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100'
+              : ''
+          } ${isPast || isSoldOut ? 'opacity-80' : ''}`}
         />
 
         {isPast ? (
@@ -51,7 +65,7 @@ function EventCard({ event }) {
         ) : null}
       </div>
 
-      <div className="flex flex-1 flex-col p-5 sm:p-6">
+      <div className={`flex flex-1 flex-col ${compact ? 'p-5' : 'p-5 sm:p-6'}`}>
         {/* Category badge */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-block rounded-full bg-primary-light px-3 py-1 text-xs font-semibold text-primary">
@@ -65,12 +79,20 @@ function EventCard({ event }) {
         </div>
 
         {/* Event title */}
-        <h3 className="mt-3 text-lg font-semibold leading-snug text-text">
+        <h3
+          className={`text-lg font-semibold leading-snug text-text ${
+            compact ? 'mt-2.5' : 'mt-3'
+          }`}
+        >
           {title}
         </h3>
 
         {/* Event schedule, venue, and availability metadata */}
-        <dl className="mt-4 space-y-2 text-sm text-muted">
+        <dl
+          className={`text-sm text-muted ${
+            compact ? 'mt-3 space-y-1.5' : 'mt-4 space-y-2'
+          }`}
+        >
           <div className="flex items-center gap-2">
             <dt className="sr-only">Date</dt>
             <Calendar className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
@@ -120,8 +142,12 @@ function EventCard({ event }) {
         </dl>
 
         {/* Price and action footer */}
-        <div className="mt-auto pt-6">
-          <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
+        <div className={`mt-auto ${compact ? 'pt-4' : 'pt-6'}`}>
+          <div
+            className={`flex items-center justify-between gap-4 border-t border-border ${
+              compact ? 'pt-3.5' : 'pt-4'
+            }`}
+          >
             <div>
               <span className="block text-xs text-muted">Ticket Price</span>
               <span className="text-lg font-bold text-text">

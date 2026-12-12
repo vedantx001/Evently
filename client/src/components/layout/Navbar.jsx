@@ -1,20 +1,23 @@
-import { useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { LogOut, Menu, ShieldCheck, Ticket, User, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks/useAuth';
+import { LANDING_SECTIONS, scrollToSection } from '../../utils/scrollHelpers';
 import Button from '../ui/Button';
 
-// Build navigation links dynamically based on authentication state and user role
-function getNavLinks(isAuthenticated, role) {
+const LANDING_NAV_LINKS = [
+  { label: 'Home', sectionId: 'home', to: '/#home' },
+  { label: 'Discover', sectionId: 'discover', to: '/#discover' },
+  { label: 'How It Works', sectionId: 'how-it-works', to: '/#how-it-works' },
+];
+
+// Build authenticated navigation links based on user role
+function getAuthenticatedNavLinks(role) {
   const baseLinks = [
     { label: 'Home', to: '/' },
     { label: 'Explore Events', to: '/events' },
   ];
-
-  if (!isAuthenticated) {
-    return baseLinks;
-  }
 
   if (role === 'admin') {
     return [...baseLinks, { label: 'Admin Dashboard', to: '/admin' }];
@@ -23,15 +26,94 @@ function getNavLinks(isAuthenticated, role) {
   return [...baseLinks, { label: 'My Bookings', to: '/my-bookings' }];
 }
 
-// Responsive navigation bar reflecting guest, user, and admin authentication states
+// Responsive navigation bar supporting landing section scroll and authenticated route navigation
 function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState('home');
   const { user, isAuthenticated, isLoading, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
-  const navLinks = getNavLinks(isAuthenticated, user?.role);
+  const isLandingPage = location.pathname === '/';
+  const showLandingSectionLinks = !isAuthenticated;
+  const authNavLinks = getAuthenticatedNavLinks(user?.role);
 
   const closeMenu = () => setIsMenuOpen(false);
+
+  // Track which landing section is currently in view while on "/"
+  useEffect(() => {
+    if (!isLandingPage || !showLandingSectionLinks) {
+      return undefined;
+    }
+
+    let frameId = null;
+
+    const updateActiveSection = () => {
+      frameId = null;
+      const navbar = document.querySelector('header');
+      const navbarOffset = navbar ? navbar.offsetHeight : 64;
+      const nearBottom =
+        window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 24;
+
+      if (nearBottom) {
+        setActiveSection('how-it-works');
+        return;
+      }
+
+      let currentSection = 'home';
+      for (const sectionId of LANDING_SECTIONS) {
+        const element = document.getElementById(sectionId);
+        if (!element) continue;
+
+        const rect = element.getBoundingClientRect();
+        if (rect.top <= navbarOffset + 96) {
+          currentSection = sectionId;
+        }
+      }
+
+      setActiveSection(currentSection);
+    };
+
+    const handleScroll = () => {
+      if (frameId === null) {
+        frameId = window.requestAnimationFrame(updateActiveSection);
+      }
+    };
+
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', handleScroll, { passive: true });
+
+    return () => {
+      if (frameId !== null) {
+        window.cancelAnimationFrame(frameId);
+      }
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', handleScroll);
+    };
+  }, [isLandingPage, showLandingSectionLinks, location.hash]);
+
+  const handleLogoClick = (event) => {
+    closeMenu();
+    if (isLandingPage) {
+      event.preventDefault();
+      navigate('/', { replace: true });
+      setActiveSection('home');
+      scrollToSection('home');
+    }
+  };
+
+  const handleSectionLinkClick = (event, link) => {
+    closeMenu();
+
+    if (isLandingPage) {
+      event.preventDefault();
+      setActiveSection(link.sectionId);
+      navigate(link.to, { replace: true });
+      scrollToSection(link.sectionId);
+    }
+  };
 
   const handleLogout = () => {
     logout();
@@ -40,20 +122,28 @@ function Navbar() {
     navigate('/');
   };
 
-  // Highlight active route while keeping inactive links readable
-  const getNavLinkClass = ({ isActive }) =>
-    `text-sm font-medium transition-colors duration-200 py-2 ${
+  const getDesktopLinkClass = (isActive) =>
+    `group relative py-2 text-sm font-medium transition-colors duration-200 ${
       isActive ? 'text-primary' : 'text-muted hover:text-text'
     }`;
 
+  const renderDesktopUnderline = (isActive) => (
+    <span
+      aria-hidden="true"
+      className={`pointer-events-none absolute right-0 bottom-0 left-0 h-0.5 rounded-full bg-primary transition-transform duration-200 origin-center ${
+        isActive ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'
+      }`}
+    />
+  );
+
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-surface">
+    <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur-sm">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between">
           {/* Brand logo */}
           <Link
             to="/"
-            onClick={closeMenu}
+            onClick={handleLogoClick}
             className="flex items-center gap-2.5 rounded-button text-text transition-opacity duration-200 hover:opacity-90"
           >
             <span className="flex h-9 w-9 items-center justify-center rounded-button bg-primary text-surface">
@@ -62,13 +152,40 @@ function Navbar() {
             <span className="text-xl font-bold tracking-tight">Evently</span>
           </Link>
 
-          {/* Desktop navigation links */}
+          {/* Desktop center navigation links */}
           <nav aria-label="Primary navigation" className="hidden items-center gap-8 md:flex">
-            {navLinks.map((link) => (
-              <NavLink key={link.to} to={link.to} end={link.to === '/'} className={getNavLinkClass}>
-                {link.label}
-              </NavLink>
-            ))}
+            {showLandingSectionLinks
+              ? LANDING_NAV_LINKS.map((link) => {
+                  const isActive = isLandingPage && activeSection === link.sectionId;
+
+                  return (
+                    <Link
+                      key={link.sectionId}
+                      to={link.to}
+                      onClick={(event) => handleSectionLinkClick(event, link)}
+                      aria-current={isActive ? 'location' : undefined}
+                      className={getDesktopLinkClass(isActive)}
+                    >
+                      <span>{link.label}</span>
+                      {renderDesktopUnderline(isActive)}
+                    </Link>
+                  );
+                })
+              : authNavLinks.map((link) => (
+                  <NavLink
+                    key={link.to}
+                    to={link.to}
+                    end={link.to === '/'}
+                    className={({ isActive }) => getDesktopLinkClass(isActive)}
+                  >
+                    {({ isActive }) => (
+                      <>
+                        <span>{link.label}</span>
+                        {renderDesktopUnderline(isActive)}
+                      </>
+                    )}
+                  </NavLink>
+                ))}
           </nav>
 
           {/* Desktop auth actions */}
@@ -125,23 +242,43 @@ function Navbar() {
             className="border-t border-border py-4 md:hidden"
           >
             <div className="flex flex-col gap-2">
-              {navLinks.map((link) => (
-                <NavLink
-                  key={link.to}
-                  to={link.to}
-                  end={link.to === '/'}
-                  onClick={closeMenu}
-                  className={({ isActive }) =>
-                    `rounded-button px-3 py-2.5 text-sm font-medium transition-colors duration-200 ${
-                      isActive
-                        ? 'bg-primary-light text-primary'
-                        : 'text-muted hover:bg-background hover:text-text'
-                    }`
-                  }
-                >
-                  {link.label}
-                </NavLink>
-              ))}
+              {showLandingSectionLinks
+                ? LANDING_NAV_LINKS.map((link) => {
+                    const isActive = isLandingPage && activeSection === link.sectionId;
+
+                    return (
+                      <Link
+                        key={link.sectionId}
+                        to={link.to}
+                        onClick={(event) => handleSectionLinkClick(event, link)}
+                        aria-current={isActive ? 'location' : undefined}
+                        className={`rounded-button px-3 py-2.5 text-sm font-medium transition-colors duration-200 ${
+                          isActive
+                            ? 'bg-primary-light text-primary'
+                            : 'text-muted hover:bg-background hover:text-text'
+                        }`}
+                      >
+                        {link.label}
+                      </Link>
+                    );
+                  })
+                : authNavLinks.map((link) => (
+                    <NavLink
+                      key={link.to}
+                      to={link.to}
+                      end={link.to === '/'}
+                      onClick={closeMenu}
+                      className={({ isActive }) =>
+                        `rounded-button px-3 py-2.5 text-sm font-medium transition-colors duration-200 ${
+                          isActive
+                            ? 'bg-primary-light text-primary'
+                            : 'text-muted hover:bg-background hover:text-text'
+                        }`
+                      }
+                    >
+                      {link.label}
+                    </NavLink>
+                  ))}
             </div>
 
             <div className="mt-4 flex flex-col gap-2.5 border-t border-border pt-4">

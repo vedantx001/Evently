@@ -128,7 +128,7 @@ function RegisterPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-5">
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <Input
           label="Full name"
           name="name"
